@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catatan Hutang</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="#ringkasan" class="brand">Catatan Hutang</a>
+    <div class="nav-links" id="navLinks" hidden>
+      <a href="#ringkasan">Ringkasan</a>
+      <a href="#tambah">Tambah</a>
+      <a href="#daftar">Daftar</a>
+      <button id="logoutBtn" class="btn ghost small" type="button">Keluar</button>
+    </div>
+  </nav>
+
+  <section id="loginView" class="login-wrap" hidden>
+    <form id="loginForm" class="card login-card">
+      <h1>Masuk</h1>
+      <p class="meta">Masuk untuk melihat dan mencatat hutang.</p>
+      <label>Email
+        <input type="email" id="loginEmail" autocomplete="username" required>
+      </label>
+      <label>Kata sandi
+        <input type="password" id="loginPass" autocomplete="current-password" required>
+      </label>
+      <p id="loginError" class="form-error" role="alert"></p>
+      <button type="submit" id="loginBtn" class="btn primary">Masuk</button>
+    </form>
+  </section>
+
+  <main id="appView" hidden>
+    <section id="ringkasan" class="section">
+      <h1>Ringkasan hutang</h1>
+      <div class="stats">
+        <div class="stat"><span>Total hutang</span><strong id="statTotal">Rp 0</strong></div>
+        <div class="stat"><span>Sudah dibayar</span><strong id="statPaid">Rp 0</strong></div>
+        <div class="stat sisa"><span>Sisa hutang</span><strong id="statSisa">Rp 0</strong></div>
+        <div class="stat"><span>Belum lunas</span><strong id="statCount">0 orang</strong></div>
+      </div>
+    </section>
+
+    <section id="tambah" class="section">
+      <h2 id="formTitle">Tambah hutang baru</h2>
+      <form id="debtForm" class="card" autocomplete="off">
+        <input type="hidden" id="editId">
+        <div class="grid">
+          <label>Nama
+            <input type="text" id="name" placeholder="Contoh: Budi Santoso" required>
+          </label>
+          <label>No. HP (opsional)
+            <input type="tel" id="phone" placeholder="08xxxxxxxxxx">
+          </label>
+          <label>Tanggal hutang
+            <input type="date" id="date" required>
+          </label>
+          <label>Jatuh tempo (opsional)
+            <input type="date" id="due">
+          </label>
+        </div>
+
+        <h3>Rincian barang</h3>
+        <div id="items"></div>
+        <button type="button" id="addItem" class="btn ghost">Tambah barang</button>
+
+        <label class="note">Catatan (opsional)
+          <textarea id="note" rows="2" placeholder="Contoh: dibayar tiap akhir bulan"></textarea>
+        </label>
+
+        <div class="form-foot">
+          <div class="total-box">Total hutang <strong id="formTotal">Rp 0</strong></div>
+          <div class="actions">
+            <button type="button" id="cancelEdit" class="btn ghost" hidden>Batal</button>
+            <button type="submit" class="btn primary">Simpan hutang</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section id="daftar" class="section">
+      <div class="list-head">
+        <h2>Daftar hutang</h2>
+        <div class="tools">
+          <input type="search" id="search" placeholder="Cari nama">
+          <select id="filter">
+            <option value="semua">Semua</option>
+            <option value="belum">Belum lunas</option>
+            <option value="lunas">Lunas</option>
+          </select>
+          <button id="exportBtn" class="btn ghost" type="button">Unduh CSV</button>
+        </div>
+      </div>
+      <div id="list" class="list"></div>
+    </section>
+  </main>
+
+  <dialog id="detailDialog">
+    <div id="detailBody"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
