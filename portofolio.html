@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Portofolio Aji Sanjaya, siswa kelas XII Al-Biruni SMA Sains Tahfizh Islamic Center Siak.">
+    <title>Portofolio — Aji Sanjaya</title>
+    <link rel="stylesheet" href="../style.css">
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <style>
+        /* ===== LATAR VIDEO ===== */
+        .pf-bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+            background:radial-gradient(800px 500px at 80% 0,rgba(184,146,71,.22),transparent 60%),linear-gradient(160deg,#0B382B,#061E17)}
+        .pf-bg video{width:100%;height:100%;object-fit:cover;transition:opacity .6s}
+        .pf-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(6,30,23,.8),rgba(6,30,23,.92))}
+        body.pf-video-mati .pf-bg video{opacity:0}
+
+        /* ===== HALAMAN ===== */
+        .pf{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:2.5rem 1.2rem 1rem;color:#EAF1ED}
+        .pf p{color:#D5E0DA;margin-bottom:.9rem}
+        .pf h2{color:#fff;border-bottom:1px solid rgba(255,255,255,.14)}
+        .pf h2 i{color:var(--emas-terang)}
+        .pf h3{color:#fff}
+        .pf a{color:var(--emas-terang)}
+        .pf em{color:#fff}
+
+        /* Hero */
+        .pf-hero{text-align:center;padding:2.4rem 0 2rem;border-bottom:1px solid rgba(255,255,255,.12)}
+        .pf-foto{position:relative;width:172px;height:172px;margin:0 auto 1.3rem;border-radius:50%;padding:5px;
+            background:conic-gradient(var(--emas),var(--emas-terang),var(--emas-tua),var(--emas));box-shadow:0 0 36px rgba(184,146,71,.28);transition:transform .4s var(--ease)}
+        .pf-foto:hover{transform:scale(1.04) rotate(-2deg)}
+        .pf-foto .dalam{width:100%;height:100%;border-radius:50%;overflow:hidden;background:#061E17;display:flex;align-items:center;justify-content:center}
+        .pf-foto img{width:100%;height:100%;object-fit:cover;display:block}
+        .pf-foto .inisial{font-family:var(--font-judul);font-size:4.2rem;color:var(--emas-terang)}
+        .pf-lencana{display:inline-block;border:1px solid rgba(227,202,144,.55);color:var(--emas-terang);padding:.24rem 1rem;border-radius:999px;font-size:.74rem;letter-spacing:2px;text-transform:uppercase;margin-bottom:.9rem}
+        .pf-nama{font-size:clamp(2rem,6vw,3.1rem);color:#fff;margin-bottom:.2rem}
+        .pf-nama small{font-family:var(--font-isi);font-size:.88rem;font-weight:500;color:var(--emas-terang);display:block;margin-top:.3rem}
+        .pf-peran{font-size:1.12rem;color:var(--emas-terang);min-height:1.9rem;margin:.6rem 0 .3rem}
+        .pf-peran span{border-right:2px solid var(--emas);padding-right:4px;animation:kedip .8s infinite}
+        .pf-sub{color:#B9C9C0;max-width:560px;margin:0 auto 1.4rem}
+        .pf-aksi{display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap}
+        .pf-aksi .btn-kecil{padding:.68rem 1.4rem;font-size:.9rem}
+
+        /* Kartu kaca */
+        .pf-sec{padding:2rem 0 0}
+        .pf-kartu{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:var(--radius);padding:1.45rem;backdrop-filter:blur(10px);
+            transition:border-color .25s,background .25s}
+        .pf-kartu:hover{border-color:rgba(227,202,144,.48);background:rgba(255,255,255,.08)}
+        .pf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:.95rem}
+        .pf-fakta i{font-size:1.35rem;color:var(--emas-terang);margin-bottom:.4rem}
+        .pf-fakta b{display:block;color:#fff}
+        .pf-fakta small{color:#B9C9C0;word-break:break-word}
+        .pf-chip{display:inline-block;margin:.2rem .3rem .2rem 0;padding:.24rem .88rem;border-radius:999px;border:1px solid rgba(227,202,144,.45);background:rgba(184,146,71,.12);color:var(--emas-terang);font-size:.84rem}
+        .pf-catatan{border-left:4px solid var(--emas);background:rgba(184,146,71,.1);border-radius:12px;padding:1rem 1.2rem}
+        .pf-catatan p{margin:0;font-size:.93rem}
+        .pf-daftar{padding-left:1.1rem;color:#D5E0DA;font-size:.93rem;columns:2;column-gap:2rem}
+        .pf-daftar li{margin:.2rem 0;break-inside:avoid}
+
+        /* Perjalanan */
+        .pf-garis{position:relative;padding-left:1.6rem;border-left:2px solid rgba(184,146,71,.48);margin-left:.5rem}
+        .pf-langkah{position:relative;margin-bottom:1.1rem}
+        .pf-langkah::before{content:"";position:absolute;left:-2.15rem;top:.35rem;width:14px;height:14px;border-radius:50%;background:var(--emas);box-shadow:0 0 0 4px rgba(184,146,71,.2)}
+        .pf-langkah b{color:#fff}.pf-langkah p{margin:.1rem 0 0;font-size:.93rem}
+
+        /* Pemutar musik */
+        .pf-musik{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+        .pf-play{width:56px;height:56px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,var(--emas-terang),var(--emas));color:#1a1405;font-size:1.25rem;flex-shrink:0;transition:transform .2s var(--ease)}
+        .pf-play:hover{transform:scale(1.06)}
+        .pf-trek{flex:1;min-width:200px}
+        .pf-trek b{display:block;color:#fff}
+        .pf-bar{display:flex;align-items:center;gap:.6rem;margin-top:.4rem;font-size:.78rem;color:#B9C9C0}
+        .pf-bar input{flex:1;padding:0;height:6px;accent-color:#C5A15A;background:transparent;border:none;box-shadow:none}
+        .pf-bar input:focus{box-shadow:none}
+
+        /* Tombol video */
+        .pf-videobtn{position:fixed;left:14px;bottom:14px;z-index:900;display:flex;align-items:center;gap:.5rem;padding:.5rem 1rem;border-radius:999px;border:1px solid var(--emas);
+            background:rgba(6,30,23,.86);color:var(--emas-terang);font-size:.82rem;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s,color .2s}
+        .pf-videobtn:hover{background:var(--emas);color:#1a1405}
+
+        @media(max-width:640px){.pf-daftar{columns:1}.pf-foto{width:148px;height:148px}.pf-videobtn span{display:none}}
+    </style>
+</head>
+<body data-base="../" data-halaman="portofolio">
+    <div class="pf-bg" aria-hidden="true">
+        <video id="pfVideo" autoplay muted loop playsinline preload="metadata">
+            <source src="../item/kucing.mp4" type="video/mp4">
+        </video>
+    </div>
+
+    <nav id="navbar" class="navbar"></nav>
+
+    <main class="pf">
+        <header class="pf-hero fade-in">
+            <div class="pf-foto"><div class="dalam">
+                <img src="../item/foto-saya.jpeg" alt="Foto Aji Sanjaya" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+                <span class="inisial" style="display:none">A</span>
+            </div></div>
+            <span class="pf-lencana"><i class="fa fa-star"></i> Portofolio</span>
+            <h1 class="pf-nama">AJI SANJAYA<small>Calon S.Kom (Aamiin)</small></h1>
+            <p class="pf-peran"><span id="pfPeran"></span></p>
+            <p class="pf-sub">Siswa SMA Sains Tahfizh Islamic Center Siak, kelas XII Al-Biruni.</p>
+            <div class="pf-aksi">
+                <a class="btn btn-kecil" href="../index.html"><i class="fa fa-home"></i> Ke Beranda Sekolah</a>
+                <a class="btn btn-kecil btn-garis" href="#proyek"><i class="fa fa-code"></i> Lihat Proyek</a>
+            </div>
+        </header>
+
+        <section class="pf-sec muncul" style="padding:2rem 0 0;max-width:none">
+            <h2><i class="fa fa-user"></i> Tentang Saya</h2>
+            <div class="pf-kartu">
+                <p>Halo semuanya! Apa kabar? Semoga sehat selalu.</p>
+                <p>Kenalin, aku siswa biasa yang sedang menempuh pendidikan di <b style="color:var(--emas-terang)">SMA Sains Tahfizh Islamic Center Siak</b>, sekarang duduk di kelas <b style="color:var(--emas-terang)">XII Al-Biruni</b>.</p>
+                <p>Awalnya aku membuat website ini karena penasaran sekaligus dapat dorongan dari guru TIK/KKA di sekolah: <em>sebenarnya bagaimana sih cara kerja sebuah website dari nol?</em></p>
+                <p>Dari rasa penasaran itu aku mulai belajar bagaimana struktur HTML, tata letak CSS, dan logika JavaScript bisa saling terhubung di layar. Semuanya masih dalam proses belajar, tapi aku menikmati setiap langkahnya. Oh ya, tampilan dashboard dan tabelnya terasa lebih lega kalau dibuka lewat laptop atau PC.</p>
+                <p style="margin-bottom:0">Terima kasih sudah berkunjung. Semoga ke depannya kita semua sukses dan bisa menggapai impian masing-masing.</p>
+            </div>
+            <div class="pf-catatan" style="margin-top:1rem">
+                <p><i class="fa fa-info-circle"></i> <b>Catatan teknis:</b> website <b>SMASTIC V2</b> dibuat sebagai proyek pembelajaran dan bukan portal resmi real-time sekolah. Seluruh akun dan data portal saat ini disimpan secara lokal di browser (<code>localStorage</code>) pada masing-masing perangkat.</p>
+            </div>
+        </section>
+
+        <section class="pf-sec muncul" style="padding:2rem 0 0;max-width:none">
+            <h2><i class="fa fa-id-badge"></i> Profil Singkat &amp; Sosial Media</h2>
+            <div class="pf-grid">
+                <div class="pf-kartu pf-fakta"><i class="fa fa-graduation-cap"></i><b>Sekolah</b><small>SMA Sains Tahfizh Islamic Center, Siak</small></div>
+                <div class="pf-kartu pf-fakta"><i class="fa fa-users"></i><b>Kelas</b><small>XII Al-Biruni (IG: @biru_xii_gency)</small></div>
+                <div class="pf-kartu pf-fakta"><i class="fa fa-code"></i><b>Fokus Belajar</b><small>Pengembangan Web Frontend</small></div>
+                <div class="pf-kartu pf-fakta"><i class="fa fa-heart"></i><b>Hobi</b><small>Kucing dan mendengarkan musik</small></div>
+                <div class="pf-kartu pf-fakta"><i class="fa fa-instagram"></i><b>Instagram</b><small>@jayajisann</small></div>
+                <div class="pf-kartu pf-fakta"><i class="fa fa-music"></i><b>TikTok</b><small>@aj_iik</small></div>
+                <div class="pf-kartu pf-fakta"><i class="fa fa-facebook"></i><b>Facebook</b><small>Aji Sanjaya</small></div>
+                <div class="pf-kartu pf-fakta"><i class="fa fa-envelope-o"></i><b>Email</b><small>jayajisann@gmail.com</small></div>
+                <div class="pf-kartu pf-fakta"><i class="fa fa-comments"></i><b>Discord</b><small>asnjaaa (ak4nsa)</small></div>
+            </div>
+        </section>
+
+        <section class="pf-sec muncul" style="padding:2rem 0 0;max-width:none">
+            <h2><i class="fa fa-laptop"></i> Teknologi yang Dipelajari</h2>
+            <div class="pf-kartu">
+                <span class="pf-chip">HTML5</span><span class="pf-chip">CSS3 &amp; Responsive Layout</span><span class="pf-chip">JavaScript (DOM &amp; Storage)</span>
+                <span class="pf-chip">Desain Antarmuka</span><span class="pf-chip">Face Recognition Web</span><span class="pf-chip">Git &amp; Static Hosting</span>
+                <p style="margin:.9rem 0 0;font-size:.9rem">Masih terus belajar dan mencoba hal-hal baru, jadi daftar ini akan terus bertambah seiring waktu.</p>
+            </div>
+        </section>
+
+        <section class="pf-sec muncul" id="proyek" style="padding:2rem 0 0;max-width:none">
+            <h2><i class="fa fa-rocket"></i> Proyek Utama</h2>
+            <div class="pf-kartu">
+                <h3>SMASTIC V2 — Portal Sekolah Terpadu</h3>
+                <p>Website portal sekolah yang aku kembangkan sebagai proyek belajar mandiri. Fitur yang sudah berjalan:</p>
+                <ul class="pf-daftar">
+                    <li>Absensi kamera wajah &amp; token</li><li>Dashboard sesuai peran akun</li><li>Setoran &amp; progres tahfidz</li><li>Galeri kegiatan &amp; unggah foto</li>
+                    <li>Jadwal pelajaran &amp; catatan belajar</li><li>Manajemen ekstrakurikuler</li><li>Pengajuan izin daring</li><li>Formulir SPMB 7 langkah</li>
+                    <li>Kalender akademik interaktif</li><li>Nilai siswa &amp; poin kedisiplinan</li><li>Mode gelap dan terang</li><li>Tata letak responsif ponsel</li>
+                </ul>
+                <a class="btn btn-kecil" href="../index.html" style="margin-top:1rem"><i class="fa fa-external-link"></i> Buka Beranda Portal</a>
+            </div>
+        </section>
+
+        <section class="pf-sec muncul" style="padding:2rem 0 0;max-width:none">
+            <h2><i class="fa fa-road"></i> Perjalanan Belajar</h2>
+            <div class="pf-garis">
+                <div class="pf-langkah"><b>Berawal dari Penasaran</b><p>Ingin tahu bagaimana halaman web dibuat dan ditampilkan di browser.</p></div>
+                <div class="pf-langkah"><b>Mencoba HTML &amp; CSS</b><p>Belajar menyusun tata letak teks, kartu, warna, dan responsivitas layar.</p></div>
+                <div class="pf-langkah"><b>Membangun SMASTIC V2</b><p>Mengembangkan sistem portal multi-halaman dan multi-peran dengan JavaScript.</p></div>
+                <div class="pf-langkah"><b>Tahap Berikutnya</b><p>Menghubungkan ke basis data online agar semua perangkat bisa tersinkronisasi penuh.</p></div>
+            </div>
+        </section>
+
+        <section class="pf-sec muncul" style="padding:2rem 0 0;max-width:none">
+            <h2><i class="fa fa-music"></i> Musik Favorit</h2>
+            <div class="pf-kartu">
+                <p>Salah satu lagu favoritku saat ngoding. Silakan putar langsung lewat pemutar di bawah ini, atau buka versi YouTube jika ingin menonton video resminya.</p>
+                <div class="pf-musik">
+                    <button class="pf-play" id="pfPlay" aria-label="Putar musik"><i class="fa fa-play"></i></button>
+                    <div class="pf-trek"><b>Pamungkas — To The Bone</b>
+                        <div class="pf-bar"><span id="pfWaktu">0:00</span><input type="range" id="pfSeek" min="0" max="100" value="0" step="0.1" aria-label="Posisi lagu"><span id="pfDurasi">0:00</span></div>
+                        <small id="pfMusikInfo" style="color:#B9C9C0"></small></div>
+                </div>
+                <audio id="pfAudio" preload="metadata" src="../item/To%20the%20Bone%20-%20Pamungkas%20-%20US-UK.mp3"></audio>
+                <div style="margin-top:1rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap">
+                    <a class="btn btn-kecil btn-garis" href="https://youtu.be/oIYWenB637c?si=6ntVnRdFqq4n6Qic" target="_blank" rel="noopener"><i class="fa fa-youtube-play"></i> Buka di YouTube</a>
+                    <small style="color:#B9C9C0">Latar belakang video kucing bisa dimatikan lewat tombol di pojok kiri bawah.</small>
+                </div>
+            </div>
+        </section>
+
+        <section class="pf-sec muncul" style="padding:2rem 0 0;max-width:none">
+            <h2><i class="fa fa-paper-plane"></i> Kontak</h2>
+            <div class="pf-kartu">
+                <p>Ingin menyapa atau memberi masukan tentang website ini? Kirim lewat halaman Kontak &amp; Saran atau tinggalkan jejak di kolom komentar.</p>
+                <a class="btn btn-kecil" href="pesan.html"><i class="fa fa-envelope-o"></i> Kirim Pesan</a>
+                <a class="btn btn-kecil btn-garis" href="komentar.html"><i class="fa fa-comments-o"></i> Kolom Komentar</a>
+            </div>
+        </section>
+
+        <p style="text-align:center;margin:2.5rem 0 .5rem;font-size:.88rem;color:#8FA399">Dibuat oleh Aji Sanjaya — XII Al-Biruni &copy; 2026.</p>
+    </main>
+
+    <button class="pf-videobtn" id="pfVideoBtn" aria-label="Hidupkan atau matikan latar kucing"><i class="fa fa-film"></i> <span id="pfVideoTeks">Latar kucing: hidup</span></button>
+
+    <footer id="footer"></footer>
+    <script src="../script.js"></script>
+    <script>
+    (function () {
+        const kata = [
+            'Siswa XII Al-Biruni',
+            'Pelajar yang gemar ngoding',
+            'Pecinta kucing dan musik',
+            'Pengembang SMASTIC V2',
+            'People come and go, but Allah never goes'
+        ];
+        const el = document.getElementById('pfPeran');
+        let i = 0, c = 0, hapus = false;
+        (function ketik() {
+            const t = kata[i];
+            c += hapus ? -1 : 1;
+            el.textContent = t.slice(0, c);
+            if (!hapus && c === t.length) { hapus = true; return setTimeout(ketik, 1700); }
+            if (hapus && c === 0) { hapus = false; i = (i + 1) % kata.length; }
+            setTimeout(ketik, hapus ? 35 : 85);
+        })();
+
+        const vid = document.getElementById('pfVideo'), vbtn = document.getElementById('pfVideoBtn'), vteks = document.getElementById('pfVideoTeks');
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let simpanan = null; try { simpanan = localStorage.getItem('pfVideo'); } catch (e) {}
+        let hidup = simpanan ? simpanan === 'hidup' : !reduce;
+        function aturVideo() {
+            document.body.classList.toggle('pf-video-mati', !hidup);
+            vteks.textContent = 'Latar kucing: ' + (hidup ? 'hidup' : 'mati');
+            if (hidup) { const p = vid.play(); if (p && p.catch) p.catch(() => {}); } else vid.pause();
+        }
+        vbtn.onclick = () => { hidup = !hidup; try { localStorage.setItem('pfVideo', hidup ? 'hidup' : 'mati'); } catch (e) {} aturVideo(); };
+        vid.addEventListener('error', () => { vid.style.display = 'none'; }, true);
+        aturVideo();
+
+        const au = document.getElementById('pfAudio'), play = document.getElementById('pfPlay'), seek = document.getElementById('pfSeek');
+        const waktu = document.getElementById('pfWaktu'), dur = document.getElementById('pfDurasi'), info = document.getElementById('pfMusikInfo');
+        const fmt = s => isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00';
+        play.onclick = () => {
+            if (au.paused) {
+                const p = au.play();
+                if (p && p.catch) p.catch(() => { info.textContent = 'File audio tidak dapat diputar di browser ini.'; });
+            } else au.pause();
+        };
+        au.onplay = () => { play.innerHTML = '<i class="fa fa-pause"></i>'; info.textContent = 'Sedang diputar'; };
+        au.onpause = () => { play.innerHTML = '<i class="fa fa-play"></i>'; info.textContent = ''; };
+        au.onended = () => { play.innerHTML = '<i class="fa fa-play"></i>'; seek.value = 0; waktu.textContent = '0:00'; info.textContent = ''; };
+        au.onloadedmetadata = () => { dur.textContent = fmt(au.duration); };
+        au.ontimeupdate = () => { if (au.duration) { seek.value = (au.currentTime / au.duration) * 100; waktu.textContent = fmt(au.currentTime); } };
+        seek.oninput = () => { if (au.duration) au.currentTime = (seek.value / 100) * au.duration; };
+    })();
+    </script>
+</body>
+</html>
