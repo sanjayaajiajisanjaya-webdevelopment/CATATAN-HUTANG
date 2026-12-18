@@ -216,12 +216,87 @@ td.r, th.r { text-align: right; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-@media (max-width: 600px) {
-  .brand { font-size: .95rem; }
-  .nav-links a { padding: 6px 9px; font-size: .88rem; }
-  .item-row { grid-template-columns: 1fr 70px 1fr 38px; }
-  .item-row .sub-wrap { grid-column: 1 / 4; }
+/* ---------- Tampilan HP ---------- */
+@media (max-width: 640px) {
+  html { scroll-padding-top: 16px; }
+  main { padding: 20px 14px calc(110px + env(safe-area-inset-bottom, 0px)); }
+  h1 { font-size: 1.5rem; }
+  h2 { font-size: 1.25rem; }
+  .section { margin-bottom: 34px; }
+
+  /* Navbar mengambang pindah ke bawah agar mudah dijangkau ibu jari */
+  .navbar {
+    top: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: calc(100% - 20px);
+    padding: 6px;
+    justify-content: center;
+  }
+  .brand { display: none; }
+  .nav-links { width: 100%; gap: 2px; }
+  .nav-links a, .nav-links .btn {
+    flex: 1;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    font-size: .9rem;
+    border-radius: 999px;
+    border: 0;
+  }
+  .nav-links .btn { color: var(--debt); }
+  body.logged-out .navbar { display: none; }
+  .login-wrap { padding: 24px 16px; }
+
+  /* Mencegah browser iOS memperbesar layar saat mengetik */
+  input, select, textarea { font-size: 16px; min-height: 44px; }
+  .btn { min-height: 44px; }
+  .btn.small { min-height: 38px; }
+
+  .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { padding: 12px; }
+  .stat strong { font-size: 1.05rem; overflow-wrap: anywhere; }
+  .stat.sisa { grid-column: 1 / -1; }
+
+  .card { padding: 14px; }
+  .grid { grid-template-columns: 1fr; }
+
+  /* Tiap barang menjadi kotak kecil: nama, lalu jumlah + harga, lalu subtotal */
+  .item-row {
+    grid-template-columns: 1fr 1fr;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+  .item-row > label:first-child { grid-column: 1 / -1; }
+  .item-row .sub-wrap { display: flex; justify-content: space-between; align-items: center; grid-column: 1 / -1; }
+  .item-row .sub { padding: 0; }
+  .item-row .icon-btn { grid-column: 1 / -1; width: 100%; height: 38px; font-size: .9rem; }
+  #addItem { width: 100%; }
+
+  .form-foot { flex-direction: column; align-items: stretch; }
+  .actions { flex-direction: column-reverse; }
+  .actions .btn { width: 100%; }
+
+  .list-head { flex-direction: column; align-items: stretch; }
+  .tools { width: 100%; }
+  .tools input { flex: 1 1 100%; width: 100%; }
+  .tools select, .tools .btn { flex: 1; }
+
+  .debt-card { flex-direction: column; }
   .amounts { text-align: left; }
+  .card-actions { justify-content: stretch; flex-wrap: wrap; }
+  .card-actions .btn { flex: 1; }
+
+  /* Detail muncul seperti lembar dari bawah */
+  dialog { width: 100%; max-width: 100%; margin: auto 0 0; max-height: 92vh; border-radius: 14px 14px 0 0; padding: 16px; }
+  dialog table { font-size: .85rem; }
+  .pay-form { flex-direction: column; }
+  .pay-form .btn { width: 100%; }
+
+  .toast { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 32px); text-align: center; }
 }
 
 /* Login */
