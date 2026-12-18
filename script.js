@@ -1,5 +1,5 @@
-const SUPABASE_URL = "https://ayujrxvsjqpgxzzwmhsd.supabase.co/rest/v1";
-const SUPABASE_KEY = "sb_publishable_ABUYR1rp-AclRaiLTtmPnA_gYzU2gXO";
+const SUPABASE_URL = "https://gxmwrbpxiggdnlfmoees.supabase.co/rest/v1";
+const SUPABASE_KEY = "sb_publishable_eInwpZeqnoop62PwWI0zZw_YcwhIKy_";
 const OLD_KEY = "catatan_hutang_v1"; // data lama di localStorage (untuk migrasi)
 let debts = [];
 
