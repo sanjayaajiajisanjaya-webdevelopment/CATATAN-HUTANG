@@ -29,6 +29,16 @@ async function api(path = "", opts = {}) {
 }
 
 /* ---------- Login (Supabase Auth) ---------- */
+// Nama pengguna diubah menjadi alamat email internal. Pengguna cukup mengetik nama pengguna.
+// Ganti domain ini jika dashboard Supabase menolaknya saat membuat akun.
+const USER_DOMAIN = "hutang.app";
+function toLoginEmail(input) {
+  const v = input.trim().toLowerCase();
+  if (v.includes("@")) return v; // email lengkap tetap diterima
+  const name = v.replace(/\s+/g, ".").replace(/[^a-z0-9._-]/g, "");
+  return name ? `${name}@${USER_DOMAIN}` : "";
+}
+
 const AUTH_URL = SUPABASE_URL.replace("/rest/v1", "/auth/v1");
 const SESSION_KEY = "catatan_hutang_session";
 let session = null;
@@ -76,12 +86,14 @@ async function getToken() {
 }
 
 function showLogin() {
+  document.body.classList.add("logged-out");
   debts = [];
   $("appView").hidden = true;
   $("navLinks").hidden = true;
   $("loginView").hidden = false;
 }
 function showApp() {
+  document.body.classList.remove("logged-out");
   $("loginView").hidden = true;
   $("appView").hidden = false;
   $("navLinks").hidden = false;
@@ -359,8 +371,10 @@ $("loginForm").onsubmit = async (e) => {
   btn.disabled = true;
   $("loginError").textContent = "";
   try {
+    const email = toLoginEmail($("loginEmail").value);
+    if (!email) throw new Error("Nama pengguna hanya boleh berisi huruf, angka, titik, strip, atau garis bawah.");
     storeSession(await authRequest("/token?grant_type=password", {
-      email: $("loginEmail").value.trim(),
+      email,
       password: $("loginPass").value,
     }));
     $("loginPass").value = "";
@@ -368,7 +382,7 @@ $("loginForm").onsubmit = async (e) => {
     loadData();
   } catch (err) {
     $("loginError").textContent = /invalid login/i.test(err.message)
-      ? "Email atau kata sandi salah."
+      ? "Nama pengguna atau kata sandi salah."
       : "Tidak bisa masuk: " + err.message;
   }
   btn.disabled = false;
