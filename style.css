@@ -1,690 +1,222 @@
-const SUPABASE_URL = "https://gxmwrbpxiggdnlfmoees.supabase.co/rest/v1";
-const SUPABASE_KEY = "sb_publishable_eInwpZeqnoop62PwWI0zZw_YcwhIKy_";
-const OLD_KEY = "catatan_hutang_v1"; // data lama di localStorage (untuk migrasi)
-let debts = [];
-let pending = 0;
-function track(p) {
-  pending++;
-  document.body.classList.add("busy");
-  return p.finally(() => { if (!--pending) document.body.classList.remove("busy"); });
+:root{--bg:#F4F6F9;--card:#fff;--ink:#263445;--muted:#7B8794;--line:#E5EAF0;--ok:#38A169;--warn:#E5A93D;--bad:#E16B6B;--navy:#24364B;--pri:#24364B;--soft:#EDF1F6;--side:#24364B;--shadow:0 1px 2px rgba(36,54,75,.05),0 6px 20px rgba(36,54,75,.06);color-scheme:light}
+[data-theme=dark]{--bg:#0F1722;--card:#172231;--ink:#E4E9F0;--muted:#8E9CB0;--line:#243246;--ok:#4CBB85;--warn:#E9B65A;--bad:#EC8080;--navy:#8FB0D8;--pri:#5C7DA6;--soft:#1E2C3F;--side:#111A26;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Inter","Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;transition:background-color .25s,color .25s}
+[hidden]{display:none!important}
+h1,h2,h3{margin:0}h3{font-size:1rem}
+small,.muted,.meta{color:var(--muted)}.meta{font-size:.85rem}
+button{font:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+i[data-i]{display:inline-flex;width:20px;height:20px;flex:none}i svg{width:100%;height:100%}
+label{display:block;font-size:.82rem;font-weight:600;color:var(--muted)}
+input,select,textarea{width:100%;margin-top:6px;padding:11px 12px;font:inherit;font-size:.95rem;font-weight:400;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 18%,transparent);outline:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:10px;border:1px solid transparent;font-weight:600;transition:transform .15s,filter .2s,background .2s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--pri);color:#fff}.btn.primary:hover{filter:brightness(1.12)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}.btn.ghost:hover{background:var(--soft)}
+.btn.danger{background:transparent;border-color:var(--bad);color:var(--bad)}.btn.danger:hover{background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.btn.small{padding:6px 12px;font-size:.85rem}.btn:disabled{opacity:.7;cursor:wait}
+.spin{display:none;width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:rot .7s linear infinite}
+.btn:disabled .spin{display:inline-block}@keyframes rot{to{transform:rotate(360deg)}}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--navy);color:var(--card);display:grid;place-items:center;font-weight:800;letter-spacing:.5px;flex:none}
+[data-theme=dark] .logo{background:var(--pri);color:#fff}
+
+/* Login */
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(circle at 20% 0,color-mix(in srgb,var(--pri) 14%,transparent),transparent 50%),var(--bg)}
+.login-card{width:min(400px,100%);display:grid;gap:16px;background:var(--card);padding:32px 28px;border-radius:20px;box-shadow:var(--shadow);animation:rise .4s ease}
+.login-card h1{font-size:1.6rem;line-height:1.2}.login-card p{margin:0}
+.pw{position:relative}.pw input{padding-right:46px}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-35%);border:0;background:transparent;color:var(--muted);padding:8px;border-radius:8px}
+.form-error{margin:0;padding:10px 12px;border-radius:10px;font-size:.88rem;color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}.form-error:empty{display:none}
+
+/* Kerangka aplikasi */
+.shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;background:var(--side);color:#dfe6ef;padding:22px 14px;display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;gap:12px;align-items:center;padding:0 6px}.brand b{display:block;color:#fff;font-size:.95rem}.brand small{color:#9fb0c4}
+.side .logo{background:#fff;color:var(--side)}
+.side nav{display:grid;gap:4px}
+.side a,.out{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;color:#c5d0de;text-decoration:none;font-weight:500;transition:background .2s,color .2s;background:none;border:0;width:100%;text-align:left}
+.side a:hover,.out:hover{background:rgba(255,255,255,.08);color:#fff}.side a.active{background:rgba(255,255,255,.14);color:#fff}
+.out{margin-top:auto}
+.content{min-width:0}
+.top{display:flex;align-items:center;gap:12px;padding:20px 32px 0}
+.top h2{font-size:1.4rem;flex:1}.brand.m{display:none;padding:0}
+.round{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;transition:background .2s}.round:hover{background:var(--soft)}
+main{padding:20px 32px 48px;max-width:1100px}
+.view{animation:rise .3s ease}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.bottom{display:none}
+
+/* Dashboard */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.stat{background:var(--card);border-radius:16px;padding:18px;box-shadow:var(--shadow);display:grid;gap:4px;transition:transform .2s}.stat:hover{transform:translateY(-2px)}
+.stat span{color:var(--muted);font-size:.85rem}.stat strong{font-size:1.35rem;overflow-wrap:anywhere}
+.ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;margin-bottom:6px}.ico svg{width:20px;height:20px}
+.ico.navy{background:var(--soft);color:var(--navy)}.ico.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.ico.bad{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}.ico.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.panel{background:var(--card);border-radius:16px;padding:20px;box-shadow:var(--shadow);margin-bottom:16px;min-width:0;transition:background-color .25s}
+.panel h3{margin-bottom:12px}.ph{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.legend{display:flex;gap:14px;font-size:.8rem;color:var(--muted)}.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.legend .u:before,.b.u{background:var(--pri)}.legend .p:before,.b.p{background:var(--ok)}
+.chart{display:flex;gap:10px;height:190px;align-items:flex-end;padding-top:10px}
+.mcol{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:6px;font-size:.78rem;color:var(--muted)}
+.bars{display:flex;align-items:flex-end;gap:4px;width:100%;height:100%;justify-content:center}
+.b{width:min(22px,38%);border-radius:6px 6px 2px 2px;min-height:2px;transform-origin:bottom;animation:grow .6s ease}@keyframes grow{from{transform:scaleY(0)}}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.cols .panel{margin:0}
+.mini,.act{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;text-align:left}
+.mini:last-child,.act:last-child{border:0}.mini small,.act small{display:block}.mini strong{color:var(--bad);font-size:.9rem}
+.act.p strong{color:var(--ok)}.act strong{font-size:.9rem}
+.empty{display:grid;justify-items:center;gap:4px;text-align:center;padding:26px 12px;color:var(--muted);font-size:.88rem}
+.empty i{width:38px;height:38px;color:var(--slate,#52677D);opacity:.6;margin-bottom:4px}.empty b{color:var(--ink)}
+
+/* Form */
+fieldset{border:0;padding:0;margin:0 0 22px}legend{font-weight:700;margin-bottom:12px;padding:0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.item-row{display:grid;grid-template-columns:2fr 90px 1.2fr 1.2fr 42px;gap:10px;align-items:end;margin-bottom:10px}
+.item-row .sub{padding:11px 0;font-weight:700;text-align:right}
+.icon-btn{height:44px;width:42px;border:1px solid var(--line);background:transparent;color:var(--bad);border-radius:10px;font-size:1.2rem}
+.summary{display:flex;align-items:center;gap:28px;flex-wrap:wrap;padding:16px;background:var(--soft);border-radius:12px}
+.summary b,.summary strong{display:block;font-size:1.1rem}.summary strong{font-size:1.5rem;color:var(--bad)}
+.actions{display:flex;gap:8px;margin-left:auto}
+
+/* Daftar */
+.toolbar{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:16px}
+.toolbar input,.toolbar select{margin:0}.toolbar .btn{height:44px}
+.list{display:grid;gap:12px}
+.debt-card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:16px 18px;display:grid;grid-template-columns:1.6fr 1.4fr auto;gap:16px;align-items:center;transition:transform .2s}.debt-card:hover{transform:translateY(-2px)}
+.dc-main{display:flex;gap:12px;align-items:center;min-width:0}.dc-main h3{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.items{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:36ch}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--soft);color:var(--navy);display:grid;place-items:center;font-weight:700;flex:none}
+.dc-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dc-nums small{display:block;font-size:.75rem}.dc-nums b{font-size:.92rem;overflow-wrap:anywhere}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.card-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.badge{font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:999px}
+.badge.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.badge.warn{background:color-mix(in srgb,var(--warn) 20%,transparent);color:#A87A14}
+[data-theme=dark] .badge.warn{color:var(--warn)}.badge.bad{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.badge.info{background:var(--soft);color:var(--navy)}
+.skel{height:92px;border-radius:16px;background:linear-gradient(90deg,var(--card) 25%,var(--soft) 50%,var(--card) 75%);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
+.set{max-width:480px;display:grid;gap:12px}.set p{margin:0}
+
+/* Dialog & toast */
+dialog{width:min(580px,calc(100% - 24px));max-height:90vh;border:0;border-radius:18px;background:var(--card);color:var(--ink);padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog[open]{animation:rise .25s ease}dialog::backdrop{background:rgba(15,23,34,.55)}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin:6px 0 12px}th,td{text-align:left;padding:8px 4px;border-bottom:1px solid var(--line)}td.r,th.r{text-align:right}
+.dlg-head{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.pay-form{display:flex;gap:8px}.pay-form input{margin:0}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,30px);background:var(--navy);color:var(--card);padding:11px 20px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:100;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* Tablet */
+@media(max-width:1024px){.stats{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:1fr}.toolbar{grid-template-columns:1fr 1fr 1fr}.toolbar input[type=search]{grid-column:1/-1}.debt-card{grid-template-columns:1fr 1fr}.card-actions{grid-column:1/-1;justify-content:flex-start}}
+/* HP: navigasi bawah */
+@media(max-width:860px){
+  .shell{display:block}.side{display:none}.brand.m{display:flex}.top{padding:16px 16px 0}.top h2{display:none}
+  main{padding:16px 16px calc(96px + env(safe-area-inset-bottom,0px))}
+  .bottom{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:6px;z-index:50}
+  .bottom a{flex:1;display:grid;justify-items:center;gap:2px;padding:8px 2px;border-radius:14px;color:var(--muted);text-decoration:none;font-size:.7rem;font-weight:600;min-height:52px;transition:background .2s,color .2s}
+  .bottom a.active{background:var(--soft);color:var(--navy)}
+  input,select,textarea{font-size:16px;min-height:46px}.btn{min-height:44px}.toast{bottom:calc(90px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 32px)}
 }
-const _fetch = window.fetch.bind(window);
-window.fetch = (...a) => track(_fetch(...a));
-
-const $ = (id) => document.getElementById(id);
-const rupiah = (n) => "Rp " + Math.round(n).toLocaleString("id-ID");
-const ymd = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
-const today = () => ymd(new Date());
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const fmtDate = (d) => (d ? new Date(d + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "-");
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-/* ---------- Supabase ---------- */
-async function api(path = "", opts = {}, table = "debts") {
-  const token = await getToken();
-  const res = await fetch(`${SUPABASE_URL}/${table}${path}`, {
-    ...opts,
-    headers: {
-      apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      Prefer: "return=minimal",
-      ...opts.headers,
-    },
-  });
-  if (res.status === 401) { storeSession(null); showLogin(); throw new Error("Sesi berakhir, silakan masuk lagi"); }
-  if (!res.ok) throw new Error(await res.text());
-  return opts.method && opts.method !== "GET" ? null : res.json();
+@media(max-width:560px){
+  .stats{gap:10px}.stat{padding:14px}.stat strong{font-size:1.05rem}
+  .grid,.toolbar{grid-template-columns:1fr}.panel{padding:16px}
+  .item-row{grid-template-columns:1fr 1fr;padding:12px;border:1px solid var(--line);border-radius:12px}
+  .item-row>label:first-child,.item-row .sub-wrap,.item-row .icon-btn{grid-column:1/-1}
+  .item-row .sub-wrap{display:flex;justify-content:space-between;align-items:center}.item-row .sub{padding:0}.item-row .icon-btn{width:100%;height:40px;font-size:.9rem}
+  #addItem{width:100%}.summary{flex-direction:column;align-items:stretch;gap:12px}.actions{flex-direction:column-reverse;margin:0}.actions .btn{width:100%}
+  .debt-card{grid-template-columns:1fr}.card-actions .btn{flex:1}.items{white-space:normal;max-width:none}
+  dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;padding:18px}.pay-form{flex-direction:column}
 }
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-/* ---------- Login (Supabase Auth) ---------- */
-// Nama pengguna diubah menjadi alamat email internal. Pengguna cukup mengetik nama pengguna.
-// Ganti domain ini jika dashboard Supabase menolaknya saat membuat akun.
-const USER_DOMAIN = "hutang.app";
-const hex = (str) => [...new TextEncoder().encode(str)].map((b) => b.toString(16).padStart(2, "0")).join("");
-const normUser = (u) => u.trim().normalize("NFKC").toLowerCase();
-function userEmails(input) {
-  const v = normUser(input);
-  if (!v) return [];
-  if (v.includes("@")) return [v];
-  const simple = /^[a-z0-9._-]+$/.test(v) ? v : "u-" + hex(v);
-  const legacy = v.replace(/\s+/g, ".").replace(/[^a-z0-9._-]/g, "");
-  return [...new Set([simple, legacy].filter((n) => n && n.length <= 64))].map((n) => `${n}@${USER_DOMAIN}`);
+/* Layar pembuka */
+#splash{position:fixed;inset:0;z-index:999;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--bg);color:var(--ink);transition:opacity .45s,visibility .45s}
+#splash.off{opacity:0;visibility:hidden}#splash .logo{width:64px;height:64px;font-size:1.4rem;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.1);box-shadow:0 0 0 12px color-mix(in srgb,var(--pri) 15%,transparent)}}
+.ld{width:140px;height:4px;border-radius:4px;background:var(--line);overflow:hidden}.ld i{display:block;width:40%;height:100%;border-radius:4px;background:var(--pri);animation:slide 1s ease-in-out infinite}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(350%)}}
+.set .btn{text-decoration:none}
+
+/* ===== Animasi & penyempurnaan HP ===== */
+html{-webkit-text-size-adjust:100%}body{overscroll-behavior-x:none}
+a,button,select,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.btn,.side a,.bottom a,.round,.out{position:relative;overflow:hidden}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.2;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+
+/* Login: latar bergerak, kartu muncul berurutan, penanda menunggu */
+.login-wrap{position:relative;overflow:hidden;min-height:100vh;min-height:100dvh}
+.blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.45;pointer-events:none;animation:drift 14s ease-in-out infinite alternate}
+.b1{width:320px;height:320px;background:var(--pri);top:-80px;left:-60px}
+.b2{width:260px;height:260px;background:var(--ok);bottom:-70px;right:-40px;animation-delay:-5s;opacity:.28}
+.b3{width:200px;height:200px;background:var(--warn);top:40%;right:20%;animation-delay:-9s;opacity:.2}
+@keyframes drift{to{transform:translate(60px,40px) scale(1.2)}}
+.login-card{position:relative;z-index:1}
+.login-card>*{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+.login-card>:nth-child(2){animation-delay:.06s}.login-card>:nth-child(3){animation-delay:.12s}.login-card>:nth-child(4){animation-delay:.18s}.login-card>:nth-child(5){animation-delay:.24s}.login-card>:nth-child(n+6){animation-delay:.3s}
+.login-card .logo{animation:rise .55s both,float 3.2s ease-in-out .6s infinite}@keyframes float{50%{transform:translateY(-6px)}}
+.login-card.shake{animation:shake .45s}@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.wait{display:grid;gap:8px;text-align:center;font-size:.85rem;color:var(--muted)}
+.wbar{height:5px;border-radius:5px;background:var(--soft);overflow:hidden}
+.wbar i{display:block;height:100%;width:35%;border-radius:5px;background:linear-gradient(90deg,var(--pri),var(--ok));animation:slide 1.1s ease-in-out infinite}
+#waitMsg{animation:fadeMsg 1.5s ease infinite}@keyframes fadeMsg{0%{opacity:0;transform:translateY(4px)}20%,80%{opacity:1;transform:none}100%{opacity:.4}}
+
+/* Navbar */
+.side a:hover{transform:translateX(3px)}.side a:before{content:"";position:absolute;left:0;top:25%;bottom:25%;width:3px;border-radius:3px;background:#fff;transform:scaleY(0);transition:transform .25s}
+.side a.active:before{transform:scaleY(1)}.side a{transition:background .2s,color .2s,transform .2s}
+.stat{animation:rise .5s both}.stat:nth-child(2){animation-delay:.06s}.stat:nth-child(3){animation-delay:.12s}.stat:nth-child(4){animation-delay:.18s}
+@media(max-width:860px){
+  .top{position:sticky;top:0;z-index:20;padding-bottom:10px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px)}
+  .bottom{transition:transform .35s cubic-bezier(.3,1,.4,1)}
+  body.nav-hide .bottom,body.kb .bottom{transform:translateY(150%)}
+  .bottom .ind{position:absolute;top:6px;bottom:6px;left:0;border-radius:14px;background:var(--soft);transition:transform .4s cubic-bezier(.3,1.35,.5,1),width .3s;z-index:0}
+  .bottom a{z-index:1;background:none!important}.bottom a.active i{animation:pop .4s}
+  @keyframes pop{40%{transform:translateY(-4px) scale(1.2)}}
+  .bottom a:active{transform:scale(.92)}
+  .login-card{padding:26px 20px}
 }
-// Kata sandi diolah menjadi 64 karakter agar kata sandi sependek apa pun diterima Supabase
-async function hashPw(user, pass) {
-  if (!(window.crypto && crypto.subtle)) return pass;
-  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`cahaya-abadi:${normUser(user)}:${pass}`));
-  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-}
-async function loginWith(user, pass) {
-  const emails = userEmails(user);
-  if (!emails.length) throw new Error("Isi nama pengguna");
-  const pws = [...new Set([await hashPw(user, pass), pass])]; // sandi lama (akun awal) tetap diterima
-  let err;
-  for (const email of emails) for (const password of pws) {
-    try { return await authRequest("/token?grant_type=password", { email, password }); } catch (e) { err = e; }
-  }
-  throw err;
-}
-async function createAccount(user, pass) {
-  const email = userEmails(user)[0];
-  if (!email) throw new Error("Nama pengguna terlalu panjang atau kosong");
-  return authRequest("/signup", { email, password: await hashPw(user, pass) });
-}
+@media(min-width:861px){.bottom .ind{display:none}}
 
-const AUTH_URL = SUPABASE_URL.replace("/rest/v1", "/auth/v1");
-const SESSION_KEY = "catatan_hutang_session";
-let session = null;
-try { session = JSON.parse(localStorage.getItem(SESSION_KEY)); } catch {}
+/* ===== v4: loading global, form bertahap, daftar rapi ===== */
+main{transition:opacity .25s}
+#topbar{position:fixed;top:0;left:0;right:0;height:3px;z-index:1000;opacity:0;pointer-events:none;transition:opacity .25s;background:linear-gradient(90deg,transparent,var(--pri),var(--ok),transparent) no-repeat;background-size:50% 100%;animation:tb 1s linear infinite}
+@keyframes tb{from{background-position:-60% 0}to{background-position:160% 0}}
+body.busy #topbar,body.nav #topbar{opacity:1}body.busy{cursor:progress}body.busy main{opacity:.6;pointer-events:none}
+.wiz{max-width:560px;margin-inline:auto}.wtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sbar{height:6px;border-radius:6px;background:var(--soft);overflow:hidden;margin:14px 0 6px}
+.sbar i{display:block;height:100%;width:25%;border-radius:6px;background:linear-gradient(90deg,var(--pri),var(--ok));transition:width .45s cubic-bezier(.3,1,.4,1)}
+.slabels{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-bottom:20px}.slabels .on{color:var(--ink);font-weight:700}
+.step{display:grid;gap:14px;animation:slideIn .35s both}@keyframes slideIn{from{opacity:0;transform:translateX(24px)}}
+.step h4{margin:0;font-size:1.25rem}.step p{margin:0}.step input,.step textarea{font-size:16px;padding:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:.85rem;transition:background .2s,color .2s}
+.chips button.on{background:var(--pri);color:#fff;border-color:var(--pri)}.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chips.scroll button{flex:none}
+.wnav{display:flex;gap:10px;margin-top:24px}.wnav .btn{flex:1;min-height:48px}.wnav .btn.primary{flex:2}
+.ilist{display:grid;gap:8px}.irow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;background:var(--soft);border-radius:12px;animation:rise .3s}
+.irow small{display:block;color:var(--muted)}.irow button{border:0;background:none;color:var(--bad);font-size:1.2rem;padding:4px 10px}
+.review{display:grid;gap:8px;padding:14px;background:var(--soft);border-radius:12px;font-size:.92rem}.review div{display:flex;justify-content:space-between;gap:10px}
+.review .tot{font-size:1.15rem;font-weight:800;color:var(--bad);border-top:1px dashed var(--line);padding-top:8px}
+.panel.flush{padding:0;overflow:hidden}.lhead{padding:14px;display:grid;gap:12px;border-bottom:1px solid var(--line)}.lhead input{margin:0}
+.more summary{cursor:pointer;font-size:.85rem;color:var(--muted);padding:2px 0}.more .two{margin:12px 0}.more input,.more select{margin-top:4px}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;text-align:left;font:inherit;animation:rise .35s both;transition:background .15s;cursor:pointer}
+.row:last-child{border:0}.row:hover,.row:active{background:var(--soft)}.row:nth-child(2){animation-delay:.04s}.row:nth-child(3){animation-delay:.08s}.row:nth-child(4){animation-delay:.12s}.row:nth-child(n+5){animation-delay:.16s}
+.rmain{flex:1;min-width:0}.rmain b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rmain small{color:var(--muted)}
+.rside{display:grid;gap:4px;justify-items:end}.rside b{font-size:.95rem}
+.dact{display:flex;gap:8px;margin-top:16px}.dact .btn{flex:1}.accform{display:grid;gap:12px}
+@media(max-width:560px){.two{grid-template-columns:1fr 1fr}.wnav{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 
-function storeSession(data) {
-  if (data) {
-    session = {
-      access_token: data.access_token,
-      refresh_token: data.refresh_token,
-      expires_at: data.expires_at || Math.floor(Date.now() / 1000) + data.expires_in,
-      email: (data.user && data.user.email) || (session && session.email) || "",
-    };
-  } else {
-    session = null;
-  }
-  try {
-    if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    else localStorage.removeItem(SESSION_KEY);
-  } catch {}
-}
+/* ===== Toko ===== */
+.cols.two{margin-top:16px}@media(min-width:1025px){.cols.two{grid-template-columns:1fr 1fr}}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+.pbtn{display:grid;gap:2px;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;transition:transform .15s,border-color .2s}
+.pbtn:hover{border-color:var(--pri)}.pbtn:active{transform:scale(.95)}.pbtn:disabled{opacity:.45}.pbtn b{font-size:.9rem}.pbtn small{color:var(--muted)}
+#cart{margin:10px 0;display:grid;gap:8px}.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:1.1rem}
+.set .btn{justify-content:center}
 
-async function authRequest(path, body) {
-  const res = await fetch(AUTH_URL + path, {
-    method: "POST",
-    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error_description || data.msg || data.message || "Permintaan gagal");
-  return data;
-}
-
-async function getToken() {
-  if (!session) { showLogin(); throw new Error("Belum masuk"); }
-  if (session.expires_at - 60 < Date.now() / 1000) {
-    try {
-      storeSession(await authRequest("/token?grant_type=refresh_token", { refresh_token: session.refresh_token }));
-    } catch {
-      storeSession(null); showLogin();
-      throw new Error("Sesi berakhir, silakan masuk lagi");
-    }
-  }
-  return session.access_token;
-}
-
-function showLogin() {
-  document.body.classList.add("logged-out");
-  debts = [];
-  $("appView").hidden = true;
-  $("navLinks").hidden = true;
-  $("loginView").hidden = false;
-}
-function showApp() {
-  document.body.classList.remove("logged-out");
-  $("loginView").hidden = true;
-  $("appView").hidden = false;
-  $("navLinks").hidden = false;
-  $("acctEmail").textContent = ((session && session.email) || "").replace("@" + USER_DOMAIN, "");
-  route();
-}
-const normalize = (r) => ({ ...r, phone: r.phone || "", due: r.due || "", note: r.note || "", items: r.items || [], payments: r.payments || [] });
-const toRow = (d) => ({ id: d.id, name: d.name, phone: d.phone, date: d.date, due: d.due || null, note: d.note, items: d.items, payments: d.payments });
-const fetchDebts = () => api("?select=*&order=created_at.desc");
-const upsertDebt = (d) => api("", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(toRow(d)) });
-const removeDebt = (id) => api(`?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
-const savePayments = (d) => api(`?id=eq.${encodeURIComponent(d.id)}`, { method: "PATCH", body: JSON.stringify({ payments: d.payments }) });
-function toast(msg) {
-  const t = $("toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.remove("show"), 2200);
-}
-
-const total = (d) => d.items.reduce((s, i) => s + i.qty * i.price, 0);
-const paid = (d) => d.payments.reduce((s, p) => s + p.amount, 0);
-const sisa = (d) => Math.max(0, total(d) - paid(d));
-const isLunas = (d) => sisa(d) === 0;
-const isTelat = (d) => !isLunas(d) && d.due && d.due < today();
-
-/* ---------- Form bertahap ---------- */
-let formItems = [], step = 1;
-const STEPS = 4;
-function goStep(n) {
-  step = n;
-  document.querySelectorAll(".step").forEach((el) => (el.hidden = +el.dataset.s !== n));
-  $("sfill").style.width = (n / STEPS) * 100 + "%";
-  document.querySelectorAll(".slabels span").forEach((el, i) => el.classList.toggle("on", i < n));
-  $("wBack").hidden = n === 1;
-  $("wNext").textContent = n === STEPS ? "Simpan Utang" : "Lanjut";
-  if (n === STEPS) renderReview();
-  const f = document.querySelector(`.step[data-s="${n}"] input`);
-  if (f && matchMedia("(min-width: 861px)").matches) f.focus();
-}
-function renderItems() {
-  $("itemList").innerHTML = formItems.map((i, k) =>
-    `<div class="irow"><span><b>${esc(i.name)}</b><small>${i.qty} × ${rupiah(i.price)} = ${rupiah(i.qty * i.price)}</small></span><button type="button" aria-label="Hapus barang" onclick="formItems.splice(${k},1);renderItems()">&times;</button></div>`).join("");
-}
-function addFormItem() {
-  const name = $("iName").value.trim(), qty = Number($("iQty").value) || 0, price = Number($("iPrice").value) || 0;
-  if (!name) return false;
-  if (qty < 1) { toast("Jumlah minimal 1"); return false; }
-  formItems.push({ name, qty, price });
-  $("iName").value = ""; $("iQty").value = 1; $("iPrice").value = "";
-  renderItems(); $("iName").focus();
-  return true;
-}
-const formTotal = () => formItems.reduce((s, i) => s + i.qty * i.price, 0);
-function renderReview() {
-  $("review").innerHTML = `<div><span>Pelanggan</span><b>${esc($("name").value.trim())}</b></div>
-    ${$("phone").value ? `<div><span>No. HP</span><b>${esc($("phone").value)}</b></div>` : ""}
-    <div><span>Tanggal</span><b>${fmtDate($("date").value)}</b></div><div><span>Jatuh tempo</span><b>${fmtDate($("due").value)}</b></div>
-    ${formItems.map((i) => `<div><span>${esc(i.name)} ×${i.qty}</span><b>${rupiah(i.qty * i.price)}</b></div>`).join("")}
-    <div class="tot"><span>Total utang</span><b>${rupiah(formTotal())}</b></div>`;
-}
-function validStep(n) {
-  if (n === 1 && !$("name").value.trim()) { toast("Isi nama pelanggan dulu"); $("name").focus(); return false; }
-  if (n === 2 && !$("date").value) { toast("Pilih tanggal transaksi"); return false; }
-  if (n === 3) {
-    if ($("iName").value.trim()) addFormItem();
-    if (!formItems.length) { toast("Tambahkan minimal satu barang"); return false; }
-  }
-  return true;
-}
-function resetForm() {
-  $("debtForm").reset();
-  $("editId").value = "";
-  formItems = [];
-  $("date").value = today();
-  $("iQty").value = 1;
-  renderItems();
-  $("formTitle").textContent = "Tambah hutang baru";
-  $("cancelEdit").hidden = true;
-  goStep(1);
-}
-$("addItem").onclick = addFormItem;
-$("wBack").onclick = () => goStep(step - 1);
-$("cancelEdit").onclick = () => { resetForm(); location.hash = "#daftar"; };
-$("dueChips").onclick = (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  const x = new Date(($("date").value || today()) + "T00:00:00");
-  x.setDate(x.getDate() + Number(b.dataset.d));
-  $("due").value = ymd(x);
-};
-$("statusChips").onclick = (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  $("filter").value = b.dataset.f;
-  [...$("statusChips").children].forEach((x) => x.classList.toggle("on", x === b));
-  renderList();
-};
-
-$("debtForm").onsubmit = async (e) => {
-  e.preventDefault();
-  if (!validStep(step)) return;
-  if (step < STEPS) return goStep(step + 1);
-  const id = $("editId").value;
-  const data = { name: $("name").value.trim(), phone: $("phone").value.trim(), date: $("date").value, due: $("due").value, note: $("note").value.trim(), items: formItems.map((i) => ({ ...i })) };
-  const existing = id && debts.find((d) => d.id === id);
-  const debt = existing ? { ...existing, ...data } : { id: uid(), payments: [], ...data };
-  try { await upsertDebt(debt); } catch (err) { console.error(err); return toast("Gagal menyimpan ke Supabase"); }
-  if (existing) debts[debts.indexOf(existing)] = debt; else debts.unshift(debt);
-  toast(existing ? "Hutang diperbarui" : "Hutang disimpan");
-  resetForm();
-  render();
-  location.hash = "#daftar";
-};
-
-/* ---------- Tampilan ---------- */
-const P = {
-  home: "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", plus: "M12 5v14M5 12h14",
-  list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", card: "M3 6h18v13H3zM3 10h18M7 15h3",
-  gear: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
-  logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
-  moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
-  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
-  check: "M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4L12 14l-3-3", clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
-  users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
-  chart: "M3 3v18h18M7 15l4-4 3 3 5-6",
-  cart: "M3 4h2l2.4 11h10.2l2-8H6.2M9 20h.01M17 20h.01", box: "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
-  user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
-};
-function fillIcons() {
-  document.querySelectorAll("i[data-i]:empty").forEach((el) => {
-    el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[el.dataset.i]}"/></svg>`;
-  });
-}
-
-const STATUS = { belum: ["Belum Dibayar", "warn"], sebagian: ["Dibayar Sebagian", "info"], lunas: ["Lunas", "ok"], telat: ["Terlambat", "bad"] };
-const statusOf = (d) => (isLunas(d) ? "lunas" : isTelat(d) ? "telat" : paid(d) > 0 ? "sebagian" : "belum");
-const badge = (d) => `<span class="badge ${STATUS[statusOf(d)][1]}">${STATUS[statusOf(d)][0]}</span>`;
-const empty = (icon, t, sub = "") => `<div class="empty"><i data-i="${icon}"></i><b>${t}</b><span>${sub}</span></div>`;
-
-function renderDashboard() {
-  const sum = (f) => debts.reduce((s, d) => s + f(d), 0);
-  $("statTotal").textContent = rupiah(sum(total));
-  $("statPaid").textContent = rupiah(sum(paid));
-  $("statSisa").textContent = rupiah(sum(sisa));
-  $("statCount").textContent = debts.filter((d) => !isLunas(d)).length + " orang";
-
-  const now = new Date();
-  const months = [...Array(6)].map((_, i) => {
-    const x = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
-    return { key: ymd(x).slice(0, 7), label: x.toLocaleDateString("id-ID", { month: "short" }), u: 0, p: 0 };
-  });
-  debts.forEach((d) => {
-    const m = months.find((x) => x.key === d.date.slice(0, 7));
-    if (m) m.u += total(d);
-    d.payments.forEach((p) => { const q = months.find((x) => x.key === p.date.slice(0, 7)); if (q) q.p += p.amount; });
-  });
-  const max = Math.max(1, ...months.flatMap((m) => [m.u, m.p]));
-  $("chart").innerHTML = debts.length
-    ? months.map((m) => `<div class="mcol"><div class="bars"><span class="b u" style="height:${(m.u / max) * 100}%" title="Utang ${rupiah(m.u)}"></span><span class="b p" style="height:${(m.p / max) * 100}%" title="Bayar ${rupiah(m.p)}"></span></div>${m.label}</div>`).join("")
-    : empty("chart", "Belum ada data", "Grafik muncul setelah Anda mencatat utang pertama.");
-
-  const t = today(), in7 = ymd(new Date(Date.now() + 7 * 864e5));
-  const open = debts.filter((d) => !isLunas(d) && d.due).sort((a, b) => a.due.localeCompare(b.due));
-  const row = (d) => `<button class="mini" onclick="openDetail('${d.id}')"><span><b>${esc(d.name)}</b><small>Tempo ${fmtDate(d.due)}</small></span><strong>${rupiah(sisa(d))}</strong></button>`;
-  const soon = open.filter((d) => d.due >= t && d.due <= in7), late = open.filter((d) => d.due < t);
-  $("dueSoon").innerHTML = soon.length ? soon.map(row).join("") : empty("clock", "Tidak ada", "Tidak ada utang jatuh tempo 7 hari ke depan.");
-  $("overdue").innerHTML = late.length ? late.map(row).join("") : empty("check", "Aman", "Tidak ada utang yang terlambat.");
-
-  const ev = debts.flatMap((d) => [{ k: "u", date: d.date, txt: "Utang baru · " + d.name, amt: total(d) },
-    ...d.payments.map((p) => ({ k: "p", date: p.date, txt: "Pembayaran · " + d.name, amt: p.amount }))])
-    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
-  $("activity").innerHTML = ev.length
-    ? ev.map((e) => `<div class="act ${e.k}"><span><b>${esc(e.txt)}</b><small>${fmtDate(e.date)}</small></span><strong>${rupiah(e.amt)}</strong></div>`).join("")
-    : empty("list", "Belum ada aktivitas", "Transaksi dan pembayaran terbaru tampil di sini.");
-}
-
-function renderList() {
-  const q = $("search").value.trim().toLowerCase(), f = $("filter").value, a = $("dFrom").value, b = $("dTo").value;
-  const sorters = { baru: (x, y) => y.date.localeCompare(x.date), lama: (x, y) => x.date.localeCompare(y.date), total: (x, y) => total(y) - total(x), sisa: (x, y) => sisa(y) - sisa(x) };
-  const rows = debts.filter((d) => d.name.toLowerCase().includes(q) && (f === "semua" || statusOf(d) === f) && (!a || d.date >= a) && (!b || d.date <= b)).sort(sorters[$("sort").value]);
-  $("list").innerHTML = rows.length ? rows.map(cardHTML).join("")
-    : `<div>${empty("list", debts.length ? "Tidak ada yang cocok" : "Belum ada catatan utang", debts.length ? "Coba ubah pencarian atau filter." : "Mulai dari menu Tambah Utang.")}</div>`;
-}
-
-function renderPayments() {
-  const rows = debts.flatMap((d) => d.payments.map((p) => ({ name: d.name, ...p }))).sort((x, y) => y.date.localeCompare(x.date));
-  $("payList").innerHTML = rows.length
-    ? rows.map((r) => `<div class="act p"><span><b>${esc(r.name)}</b><small>${fmtDate(r.date)}</small></span><strong>${rupiah(r.amount)}</strong></div>`).join("")
-    : empty("card", "Belum ada pembayaran", "Riwayat pembayaran dari semua pelanggan tampil di sini.");
-}
-
-function render() { renderDashboard(); renderList(); renderPayments(); renderStore(); renderProducts(); renderKasir(); fillIcons(); }
-
-function cardHTML(d) {
-  return `<button class="row" onclick="openDetail('${d.id}')">
-    <span class="avatar">${esc(d.name.trim().charAt(0).toUpperCase())}</span>
-    <span class="rmain"><b>${esc(d.name)}</b><small>${fmtDate(d.date)}${d.due ? " · Tempo " + fmtDate(d.due) : ""} · ${d.items.length} barang</small></span>
-    <span class="rside"><b class="${isLunas(d) ? "ok" : "bad"}">${rupiah(sisa(d))}</b>${badge(d)}</span></button>`;
-}
-
-["search", "filter", "sort", "dFrom", "dTo"].forEach((id) => $(id).addEventListener("input", renderList));
-
-/* ---------- Aksi ---------- */
-function editDebt(id) {
-  const d = debts.find((x) => x.id === id);
-  resetForm();
-  $("editId").value = id;
-  ["name", "phone", "date", "due", "note"].forEach((k) => ($(k).value = d[k] || ""));
-  formItems = d.items.map((i) => ({ ...i }));
-  renderItems();
-  $("formTitle").textContent = "Ubah data hutang";
-  $("cancelEdit").hidden = false;
-  $("detailDialog").close();
-  location.hash = "#tambah";
-}
-
-async function deleteDebt(id) {
-  const d = debts.find((x) => x.id === id);
-  if (!confirm(`Hapus catatan hutang ${d.name}?`)) return;
-  try { await removeDebt(id); } catch { return toast("Gagal menghapus"); }
-  debts = debts.filter((x) => x.id !== id);
-  render(); toast("Catatan dihapus");
-}
-
-function openDetail(id) {
-  const d = debts.find((x) => x.id === id);
-  const rows = d.items.map((i) =>
-    `<tr><td>${esc(i.name)}</td><td class="r">${i.qty}</td><td class="r">${rupiah(i.price)}</td><td class="r">${rupiah(i.qty * i.price)}</td></tr>`).join("");
-  const pays = d.payments.length
-    ? d.payments.map((p, idx) =>
-        `<tr><td>${fmtDate(p.date)}</td><td class="r">${rupiah(p.amount)}</td><td class="r"><button class="btn danger small" onclick="removePayment('${d.id}',${idx})">Batalkan</button></td></tr>`).join("")
-    : `<tr><td colspan="3" class="meta">Belum ada pembayaran.</td></tr>`;
-
-  $("detailBody").innerHTML = `
-    <div class="dlg-head">
-      <div><h2>${esc(d.name)}</h2><div class="meta">${esc(d.phone) || "Tanpa nomor HP"}</div></div>
-      <button class="btn ghost small" onclick="$('detailDialog').close()">Tutup</button>
-    </div>
-    <h3>Rincian barang</h3>
-    <table><tr><th>Barang</th><th class="r">Jml</th><th class="r">Harga</th><th class="r">Subtotal</th></tr>${rows}
-      <tr><th colspan="3">Total hutang</th><th class="r">${rupiah(total(d))}</th></tr></table>
-    ${d.note ? `<p class="meta">Catatan: ${esc(d.note)}</p>` : ""}
-    <h3>Riwayat pembayaran</h3>
-    <table>${pays}</table>
-    <p><strong>Sisa hutang: ${rupiah(sisa(d))}</strong></p>
-    ${isLunas(d) ? "" : `<form class="pay-form" onsubmit="addPayment(event,'${d.id}')">
-      <input type="number" id="payAmount" min="1" max="${sisa(d)}" placeholder="Jumlah bayar" required>
-      <button class="btn primary" type="submit">Catat bayar</button>
-    </form>`}`;
-  $("detailBody").insertAdjacentHTML("beforeend", `<div class="dact"><button class="btn ghost" onclick="editDebt('${d.id}')">Ubah</button><button class="btn danger" onclick="$('detailDialog').close();deleteDebt('${d.id}')">Hapus</button></div>`);
-  if (!$("detailDialog").open) $("detailDialog").showModal();
-}
-
-async function addPayment(e, id) {
-  e.preventDefault();
-  const d = debts.find((x) => x.id === id);
-  const amount = Math.min(Number($("payAmount").value), sisa(d));
-  if (amount <= 0) return;
-  d.payments.push({ date: today(), amount });
-  try { await savePayments(d); } catch { d.payments.pop(); return toast("Gagal menyimpan pembayaran"); }
-  render(); openDetail(id);
-  toast("Pembayaran dicatat");
-}
-
-async function removePayment(id, idx) {
-  const d = debts.find((x) => x.id === id);
-  const [removed] = d.payments.splice(idx, 1);
-  try { await savePayments(d); } catch { d.payments.splice(idx, 0, removed); return toast("Gagal membatalkan pembayaran"); }
-  render(); openDetail(id);
-}
-
-$("detailDialog").addEventListener("click", (e) => {
-  if (e.target === $("detailDialog")) $("detailDialog").close();
-});
-
-/* ---------- Ekspor CSV ---------- */
-$("exportBtn").onclick = () => {
-  if (!debts.length) return toast("Belum ada data");
-  const lines = [["Nama", "Tanggal", "Jatuh tempo", "Barang", "Total", "Dibayar", "Sisa"]];
-  debts.forEach((d) => lines.push([
-    d.name, d.date, d.due,
-    d.items.map((i) => `${i.name} x${i.qty}`).join("; "),
-    total(d), paid(d), sisa(d),
-  ]));
-  const csv = lines.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
-  a.download = "catatan-hutang.csv";
-  a.click();
-  URL.revokeObjectURL(a.href);
-};
-
-/* ---------- Navigasi halaman ---------- */
-const TITLES = { dashboard: "Dashboard", kasir: "Kasir", produk: "Produk", tambah: "Tambah Utang", daftar: "Daftar Utang", pembayaran: "Riwayat Pembayaran", pengaturan: "Pengaturan" };
-function route() {
-  const v = TITLES[location.hash.slice(1)] ? location.hash.slice(1) : "dashboard";
-  document.querySelectorAll(".view").forEach((s) => (s.hidden = s.id !== "v-" + v));
-  document.querySelectorAll("[data-v]").forEach((a) => a.classList.toggle("active", a.dataset.v === v));
-  $("pageTitle").textContent = TITLES[v];
-  scrollTo(0, 0);
-  document.body.classList.remove("nav-hide");
-  moveInd();
-  document.body.classList.add("nav");
-  setTimeout(() => document.body.classList.remove("nav"), 500);
-}
-addEventListener("hashchange", route);
-
-/* ---------- Tema & kata sandi ---------- */
-function setTheme(t) {
-  document.documentElement.dataset.theme = t;
-  try { localStorage.setItem("theme", t); } catch {}
-  $("themeSel").value = t;
-}
-$("themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
-$("themeSel").onchange = (e) => setTheme(e.target.value);
-$("themeSel").value = document.documentElement.dataset.theme;
-$("pwToggle").onclick = () => { const p = $("loginPass"); p.type = p.type === "password" ? "text" : "password"; };
-
-async function loadData() {
-  $("list").innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
-  ["chart", "dueSoon", "overdue", "activity"].forEach((id) => ($(id).innerHTML = '<div class="skel" style="height:80px"></div>'));
-  try {
-    debts = (await fetchDebts()).map(normalize);
-    [products, sales] = await Promise.all([DB.products.list(), DB.sales.list()]);
-    // Migrasi sekali jalan dari localStorage versi lama
-    const old = JSON.parse(localStorage.getItem(OLD_KEY) || "[]");
-    if (!debts.length && old.length && confirm(`Ada ${old.length} catatan lama di browser ini. Pindahkan ke Supabase?`)) {
-      for (const d of old) await upsertDebt(d);
-      localStorage.removeItem(OLD_KEY);
-      debts = (await fetchDebts()).map(normalize);
-      toast("Data lama berhasil dipindahkan");
-    }
-    render();
-  } catch (err) {
-    console.error(err);
-    $("list").innerHTML = '<div class="empty">Tidak bisa terhubung ke Supabase. Pastikan tabel sudah dibuat dengan menjalankan setup.sql dan migrasi-toko.sql, lalu muat ulang halaman.</div>';
-  } finally { hideSplash(); }
-}
-
-function hideSplash() {
-  document.body.classList.remove("booting");
-  const s = $("splash");
-  if (s) { s.classList.add("off"); setTimeout(() => s.remove(), 500); }
-}
-setTimeout(hideSplash, 6000);
-
-$("loginForm").onsubmit = async (e) => {
-  e.preventDefault();
-  const btn = $("loginBtn");
-  btn.disabled = true;
-  $("loginError").textContent = "";
-  startWait();
-  try {
-    storeSession(await loginWith($("loginEmail").value, $("loginPass").value));
-    $("loginPass").value = "";
-    showApp();
-    loadData();
-  } catch (err) {
-    $("loginError").textContent = /invalid login/i.test(err.message)
-      ? "Nama pengguna atau kata sandi salah."
-      : "Tidak bisa masuk: " + err.message;
-  }
-  btn.disabled = false;
-  stopWait();
-};
-
-const doLogout = async () => {
-  try {
-    await fetch(AUTH_URL + "/logout", {
-      method: "POST",
-      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` },
-    });
-  } catch {}
-  storeSession(null);
-  showLogin();
-};
-$("logoutBtn").onclick = $("logoutBtn2").onclick = doLogout;
-
-/* ---------- Toko: produk, kasir, penjualan ---------- */
-let products = [], sales = [], cart = [], payMethod = "tunai";
-const store = (t) => ({
-  list: () => api("?select=*&order=created_at.desc", {}, t),
-  put: (r) => api("", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(r) }, t),
-  del: (id) => api(`?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, t),
-  patch: (id, b) => api(`?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(b) }, t),
-});
-const DB = { products: store("products"), sales: store("sales"), staff: store("staff") };
-const low = (p) => p.stock <= p.min_stock;
-const stockBadge = (p) => (p.stock <= 0 ? '<span class="badge bad">Habis</span>' : low(p) ? '<span class="badge warn">Menipis</span>' : '<span class="badge ok">Aman</span>');
-
-function renderStore() {
-  const ts = sales.filter((x) => x.date === today());
-  $("todaySales").innerHTML = ts.length
-    ? `<div class="act p"><span><b>${ts.length} transaksi</b><small>Hari ini</small></span><strong>${rupiah(ts.reduce((a, x) => a + Number(x.total), 0))}</strong></div>`
-      + ts.slice(0, 4).map((x) => `<div class="act"><span><b>${esc(x.customer || "Tunai")}</b><small>${x.method === "utang" ? "Utang" : "Tunai"}</small></span><strong>${rupiah(x.total)}</strong></div>`).join("")
-    : empty("cart", "Belum ada penjualan", "Penjualan dari menu Kasir tampil di sini.");
-  const ls = products.filter(low);
-  $("lowStock").innerHTML = ls.length
-    ? ls.map((p) => `<button class="mini" onclick="openProd('${p.id}')"><span><b>${esc(p.name)}</b><small>Minimum ${p.min_stock} ${esc(p.unit)}</small></span><strong>Sisa ${p.stock}</strong></button>`).join("")
-    : empty("check", "Stok aman", "Tidak ada produk yang menipis.");
-}
-
-function renderProducts() {
-  const q = $("prSearch").value.trim().toLowerCase(), r = products.filter((p) => p.name.toLowerCase().includes(q));
-  $("prList").innerHTML = r.length
-    ? r.map((p) => `<button class="row" onclick="openProd('${p.id}')"><span class="avatar">${esc(p.name.charAt(0).toUpperCase())}</span><span class="rmain"><b>${esc(p.name)}</b><small>${rupiah(p.price)} · Stok ${p.stock} ${esc(p.unit)}</small></span><span class="rside">${stockBadge(p)}</span></button>`).join("")
-    : empty("box", products.length ? "Tidak ada yang cocok" : "Belum ada produk", "Tekan + Produk untuk menambah.");
-}
-
-function openProd(id) {
-  const p = products.find((x) => x.id === id) || { name: "", price: "", cost: "", stock: "", min_stock: 5, unit: "pcs" };
-  $("detailBody").innerHTML = `<form id="prForm" class="accform"><h3>${id ? "Ubah" : "Tambah"} produk</h3>
-    <label>Nama produk<input id="pfN" value="${esc(p.name)}" required></label>
-    <div class="two"><label>Harga jual<input id="pfP" type="number" inputmode="numeric" min="0" value="${p.price}"></label><label>Harga modal<input id="pfC" type="number" inputmode="numeric" min="0" value="${p.cost}"></label>
-    <label>Stok<input id="pfS" type="number" inputmode="decimal" min="0" value="${p.stock}"></label><label>Stok minimum<input id="pfM" type="number" min="0" value="${p.min_stock}"></label></div>
-    <label>Satuan<input id="pfU" value="${esc(p.unit)}"></label>
-    <div class="dact"><button type="button" class="btn ghost" onclick="$('detailDialog').close()">Batal</button>${id ? `<button type="button" class="btn danger" onclick="delProd('${id}')">Hapus</button>` : ""}<button class="btn primary" type="submit">Simpan</button></div></form>`;
-  $("prForm").onsubmit = async (e) => {
-    e.preventDefault();
-    const r = { id: id || uid(), name: $("pfN").value.trim(), price: +$("pfP").value || 0, cost: +$("pfC").value || 0, stock: +$("pfS").value || 0, min_stock: +$("pfM").value || 0, unit: $("pfU").value.trim() || "pcs" };
-    try { await DB.products.put(r); } catch { return toast("Gagal menyimpan produk"); }
-    const i = products.findIndex((x) => x.id === r.id);
-    if (i < 0) products.unshift(r); else products[i] = { ...products[i], ...r };
-    $("detailDialog").close(); render(); toast("Produk disimpan");
-  };
-  if (!$("detailDialog").open) $("detailDialog").showModal();
-}
-async function delProd(id) {
-  if (!confirm("Hapus produk ini?")) return;
-  try { await DB.products.del(id); } catch { return toast("Gagal menghapus"); }
-  products = products.filter((x) => x.id !== id);
-  $("detailDialog").close(); render(); toast("Produk dihapus");
-}
-
-function renderKasir() {
-  const q = $("pSearch").value.trim().toLowerCase(), r = products.filter((p) => p.name.toLowerCase().includes(q));
-  $("pGrid").innerHTML = r.length
-    ? r.map((p) => `<button type="button" class="pbtn" ${p.stock <= 0 ? "disabled" : ""} onclick="addCart('${p.id}')"><b>${esc(p.name)}</b><small>${rupiah(p.price)}</small><small>Stok ${p.stock}</small></button>`).join("")
-    : empty("box", "Belum ada produk", "Tambahkan produk di menu Produk.");
-  $("cart").innerHTML = cart.length
-    ? cart.map((c, i) => `<div class="irow"><span><b>${esc(c.name)}</b><small>${rupiah(c.price)} × ${c.qty} = ${rupiah(c.price * c.qty)}</small></span><span class="qty"><button type="button" onclick="cartQty(${i},-1)" aria-label="Kurangi">−</button><b>${c.qty}</b><button type="button" onclick="cartQty(${i},1)" aria-label="Tambah">+</button></span></div>`).join("")
-    : empty("cart", "Keranjang kosong", "Ketuk produk di atas untuk menambahkan.");
-  $("cTotal").textContent = rupiah(cart.reduce((a, c) => a + c.price * c.qty, 0));
-  $("saleList").innerHTML = sales.length
-    ? sales.slice(0, 8).map((x) => `<div class="act p"><span><b>${esc(x.customer || "Tunai")}</b><small>${fmtDate(x.date)} · ${x.method === "utang" ? "Utang" : "Tunai"}</small></span><strong>${rupiah(x.total)}</strong></div>`).join("")
-    : empty("list", "Belum ada penjualan", "Riwayat penjualan tampil di sini.");
-}
-function addCart(id) {
-  const p = products.find((x) => x.id === id), c = cart.find((x) => x.pid === id);
-  if ((c ? c.qty : 0) + 1 > p.stock) return toast("Stok tidak cukup");
-  if (c) c.qty++; else cart.push({ pid: id, name: p.name, price: p.price, qty: 1 });
-  renderKasir();
-}
-function cartQty(i, d) {
-  const c = cart[i], p = products.find((x) => x.id === c.pid), n = c.qty + d;
-  if (n <= 0) cart.splice(i, 1); else if (n > p.stock) return toast("Stok tidak cukup"); else c.qty = n;
-  renderKasir();
-}
-$("pSearch").oninput = renderKasir;
-$("prSearch").oninput = renderProducts;
-$("prAdd").onclick = () => openProd();
-$("payM").onclick = (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  payMethod = b.dataset.m;
-  [...$("payM").children].forEach((x) => x.classList.toggle("on", x === b));
-};
-$("cDone").onclick = async () => {
-  if (!cart.length) return toast("Keranjang masih kosong");
-  const cust = $("cCust").value.trim();
-  if (payMethod === "utang" && !cust) return toast("Isi nama pelanggan untuk penjualan utang");
-  const items = cart.map(({ name, qty, price }) => ({ name, qty, price }));
-  const sale = { id: uid(), date: today(), customer: cust, method: payMethod, items, total: items.reduce((a, i) => a + i.qty * i.price, 0), debt_id: null };
-  try {
-    if (payMethod === "utang") {
-      const d = { id: uid(), name: cust, phone: "", date: today(), due: "", note: "Penjualan kasir", items, payments: [] };
-      await upsertDebt(d); sale.debt_id = d.id; debts.unshift(d);
-    }
-    await DB.sales.put(sale);
-    for (const c of cart) {
-      const p = products.find((x) => x.id === c.pid);
-      await DB.products.patch(p.id, { stock: p.stock - c.qty });
-      p.stock -= c.qty;
-    }
-  } catch (err) { console.error(err); return toast("Gagal menyelesaikan penjualan"); }
-  sales.unshift(sale); cart = []; $("cCust").value = "";
-  render(); toast("Penjualan tercatat");
-};
-
-/* ---------- Tambah akun ---------- */
-$("accForm").onsubmit = async (e) => {
-  e.preventDefault();
-  const btn = e.submitter || e.target.querySelector("button");
-  btn.disabled = true;
-  try {
-    const d = await createAccount($("accUser").value, $("accPass").value);
-    const newId = d.user ? d.user.id : d.id;
-    if (!newId) throw new Error("ID akun baru tidak diterima");
-    await DB.staff.put({ user_id: newId, name: $("accUser").value.trim() }); // beri akses ke data toko
-    toast(d.access_token || (d.user && d.user.confirmed_at) ? "Akun berhasil dibuat" : "Akun dibuat, tetapi perlu konfirmasi email. Matikan Confirm email di Supabase.");
-    $("accForm").reset();
-  } catch (err) {
-    toast(/already/i.test(err.message) ? "Nama pengguna sudah dipakai" : /not allowed|disabled/i.test(err.message) ? "Pendaftaran dimatikan di Supabase" : "Gagal: " + err.message);
-  }
-  btn.disabled = false;
-};
-
-/* ---------- Animasi login ---------- */
-let waitTimer;
-const WAIT = ["Memeriksa akun Anda…", "Mengamankan sesi masuk…", "Menyiapkan dashboard…", "Mengambil data utang…", "Sedikit lagi, hampir selesai…"];
-function startWait() {
-  let n = 0;
-  if (!$("loginWait")) return;
-  $("loginWait").hidden = false;
-  $("waitMsg").textContent = WAIT[0];
-  clearInterval(waitTimer);
-  waitTimer = setInterval(() => { n = Math.min(n + 1, WAIT.length - 1); $("waitMsg").textContent = WAIT[n]; }, 1500);
-}
-function stopWait() {
-  clearInterval(waitTimer);
-  if ($("loginWait")) $("loginWait").hidden = true;
-  if ($("loginError").textContent) { const f = $("loginForm"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); }
-}
-
-/* ---------- Navbar & sentuhan (HP/Android) ---------- */
-function moveInd() {
-  const a = document.querySelector(".bottom a.active"), ind = document.querySelector(".bottom .ind");
-  if (a && ind) { ind.style.width = a.offsetWidth + "px"; ind.style.transform = `translateX(${a.offsetLeft}px)`; }
-}
-addEventListener("resize", moveInd);
-let lastY = scrollY;
-addEventListener("scroll", () => {
-  const y = scrollY;
-  if (Math.abs(y - lastY) > 8) document.body.classList.toggle("nav-hide", y > lastY && y > 80);
-  lastY = y;
-}, { passive: true });
-document.addEventListener("focusin", (e) => { if (e.target.matches("input,select,textarea")) document.body.classList.add("kb"); });
-document.addEventListener("focusout", () => setTimeout(() => { if (!(document.activeElement && document.activeElement.matches("input,select,textarea"))) document.body.classList.remove("kb"); }, 100));
-document.addEventListener("pointerdown", (e) => {
-  const t = e.target.closest(".btn,.side a,.bottom a,.round,.out");
-  if (!t) return;
-  if (t.matches(".bottom a") && navigator.vibrate) navigator.vibrate(8);
-  const r = t.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2, s = document.createElement("span");
-  s.className = "rip";
-  s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
-  t.appendChild(s);
-  setTimeout(() => s.remove(), 600);
-});
-function metaTheme() {
-  const m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.content = document.documentElement.dataset.theme === "dark" ? "#0F1722" : "#F4F6F9";
-}
-new MutationObserver(metaTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-metaTheme();
-
-resetForm();
-fillIcons();
-render();
-if (session) { showApp(); loadData(); } else { showLogin(); hideSplash(); }
+/* Pesan penting & cadangan bila skrip gagal dimuat */
+.banner{padding:12px 14px;border-radius:12px;margin-bottom:14px;font-size:.9rem;background:color-mix(in srgb,var(--warn) 18%,transparent);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent)}
+.booterr{position:fixed;inset:0;z-index:1001;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:24px;background:var(--bg);color:var(--ink);opacity:0;visibility:hidden;animation:bootShow .01s 7s forwards}
+.booterr p{margin:0;max-width:340px;color:var(--muted)}@keyframes bootShow{to{opacity:1;visibility:visible}}
+.brand.m b{color:var(--ink)}a.btn{text-decoration:none}a.btn.primary{color:#fff}
