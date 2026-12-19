@@ -1,696 +1,154 @@
-const _be = document.getElementById("bootErr"); if (_be) _be.remove();
-const SUPABASE_URL = "https://gxmwrbpxiggdnlfmoees.supabase.co/rest/v1";
-const SUPABASE_KEY = "sb_publishable_eInwpZeqnoop62PwWI0zZw_YcwhIKy_";
-const OLD_KEY = "catatan_hutang_v1"; // data lama di localStorage (untuk migrasi)
-let debts = [];
-let storeReady = true;
-function setBanner(t) { const b = document.getElementById("banner"); if (b) { b.textContent = t; b.hidden = !t; } }
-let pending = 0;
-function track(p) {
-  pending++;
-  document.body.classList.add("busy");
-  return p.finally(() => { if (!--pending) document.body.classList.remove("busy"); });
-}
-const _fetch = window.fetch.bind(window);
-window.fetch = (...a) => track(_fetch(...a));
-
+/* Halaman toko · CV.CAHAYA ABADI. Data dibaca dari Supabase (tanpa login); keranjang disimpan di browser. */
+const SB = "https://gxmwrbpxiggdnlfmoees.supabase.co/rest/v1";
+const KEY = "sb_publishable_eInwpZeqnoop62PwWI0zZw_YcwhIKy_";
 const $ = (id) => document.getElementById(id);
-const rupiah = (n) => "Rp " + Math.round(n).toLocaleString("id-ID");
-const ymd = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
-const today = () => ymd(new Date());
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const fmtDate = (d) => (d ? new Date(d + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "-");
+const rp = (n) => "Rp " + Math.round(Number(n) || 0).toLocaleString("id-ID");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
 
-/* ---------- Supabase ---------- */
-async function api(path = "", opts = {}, table = "debts") {
-  const token = await getToken();
-  const res = await fetch(`${SUPABASE_URL}/${table}${path}`, {
-    ...opts,
-    headers: {
-      apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      Prefer: "return=minimal",
-      ...opts.headers,
-    },
-  });
-  if (res.status === 401) { storeSession(null); showLogin(); throw new Error("Sesi berakhir, silakan masuk lagi"); }
-  if (!res.ok) throw new Error(await res.text());
-  return opts.method && opts.method !== "GET" ? null : res.json();
-}
-
-/* ---------- Login (Supabase Auth) ---------- */
-// Nama pengguna diubah menjadi alamat email internal. Pengguna cukup mengetik nama pengguna.
-// Ganti domain ini jika dashboard Supabase menolaknya saat membuat akun.
-const USER_DOMAIN = "hutang.app";
-const hex = (str) => [...new TextEncoder().encode(str)].map((b) => b.toString(16).padStart(2, "0")).join("");
-const normUser = (u) => u.trim().normalize("NFKC").toLowerCase();
-function userEmails(input) {
-  const v = normUser(input);
-  if (!v) return [];
-  if (v.includes("@")) return [v];
-  const simple = /^[a-z0-9._-]+$/.test(v) ? v : "u-" + hex(v);
-  const legacy = v.replace(/\s+/g, ".").replace(/[^a-z0-9._-]/g, "");
-  return [...new Set([simple, legacy].filter((n) => n && n.length <= 64))].map((n) => `${n}@${USER_DOMAIN}`);
-}
-// Kata sandi diolah menjadi 64 karakter agar kata sandi sependek apa pun diterima Supabase
-async function hashPw(user, pass) {
-  if (!(window.crypto && crypto.subtle)) return pass;
-  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`cahaya-abadi:${normUser(user)}:${pass}`));
-  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-}
-async function loginWith(user, pass) {
-  const emails = userEmails(user);
-  if (!emails.length) throw new Error("Isi nama pengguna");
-  const pws = [...new Set([await hashPw(user, pass), pass])]; // sandi lama (akun awal) tetap diterima
-  let err;
-  for (const email of emails) for (const password of pws) {
-    try { return await authRequest("/token?grant_type=password", { email, password }); } catch (e) { err = e; }
-  }
-  throw err;
-}
-async function createAccount(user, pass) {
-  const email = userEmails(user)[0];
-  if (!email) throw new Error("Nama pengguna terlalu panjang atau kosong");
-  return authRequest("/signup", { email, password: await hashPw(user, pass) });
-}
-
-const AUTH_URL = SUPABASE_URL.replace("/rest/v1", "/auth/v1");
-const SESSION_KEY = "catatan_hutang_session";
-let session = null;
-try { session = JSON.parse(localStorage.getItem(SESSION_KEY)); } catch {}
-
-function storeSession(data) {
-  if (data) {
-    session = {
-      access_token: data.access_token,
-      refresh_token: data.refresh_token,
-      expires_at: data.expires_at || Math.floor(Date.now() / 1000) + data.expires_in,
-      email: (data.user && data.user.email) || (session && session.email) || "",
-    };
-  } else {
-    session = null;
-  }
-  try {
-    if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    else localStorage.removeItem(SESSION_KEY);
-  } catch {}
-}
-
-async function authRequest(path, body) {
-  const res = await fetch(AUTH_URL + path, {
-    method: "POST",
-    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error_description || data.msg || data.message || "Permintaan gagal");
-  return data;
-}
-
-async function getToken() {
-  if (!session) { showLogin(); throw new Error("Belum masuk"); }
-  if (session.expires_at - 60 < Date.now() / 1000) {
-    try {
-      storeSession(await authRequest("/token?grant_type=refresh_token", { refresh_token: session.refresh_token }));
-    } catch {
-      storeSession(null); showLogin();
-      throw new Error("Sesi berakhir, silakan masuk lagi");
-    }
-  }
-  return session.access_token;
-}
-
-function showLogin() {
-  document.body.classList.add("logged-out");
-  debts = [];
-  $("appView").hidden = true;
-  $("navLinks").hidden = true;
-  $("loginView").hidden = false;
-}
-function showApp() {
-  document.body.classList.remove("logged-out");
-  $("loginView").hidden = true;
-  $("appView").hidden = false;
-  $("navLinks").hidden = false;
-  $("acctEmail").textContent = ((session && session.email) || "").replace("@" + USER_DOMAIN, "");
-  route();
-}
-const normalize = (r) => ({ ...r, phone: r.phone || "", due: r.due || "", note: r.note || "", items: r.items || [], payments: r.payments || [] });
-const toRow = (d) => ({ id: d.id, name: d.name, phone: d.phone, date: d.date, due: d.due || null, note: d.note, items: d.items, payments: d.payments });
-const fetchDebts = () => api("?select=*&order=created_at.desc");
-const upsertDebt = (d) => api("", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(toRow(d)) });
-const removeDebt = (id) => api(`?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
-const savePayments = (d) => api(`?id=eq.${encodeURIComponent(d.id)}`, { method: "PATCH", body: JSON.stringify({ payments: d.payments }) });
-function toast(msg) {
-  const t = $("toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.remove("show"), 2200);
-}
-
-const total = (d) => d.items.reduce((s, i) => s + i.qty * i.price, 0);
-const paid = (d) => d.payments.reduce((s, p) => s + p.amount, 0);
-const sisa = (d) => Math.max(0, total(d) - paid(d));
-const isLunas = (d) => sisa(d) === 0;
-const isTelat = (d) => !isLunas(d) && d.due && d.due < today();
-
-/* ---------- Form bertahap ---------- */
-let formItems = [], step = 1;
-const STEPS = 4;
-function goStep(n) {
-  step = n;
-  document.querySelectorAll(".step").forEach((el) => (el.hidden = +el.dataset.s !== n));
-  $("sfill").style.width = (n / STEPS) * 100 + "%";
-  document.querySelectorAll(".slabels span").forEach((el, i) => el.classList.toggle("on", i < n));
-  $("wBack").hidden = n === 1;
-  $("wNext").textContent = n === STEPS ? "Simpan Utang" : "Lanjut";
-  if (n === STEPS) renderReview();
-  const f = document.querySelector(`.step[data-s="${n}"] input`);
-  if (f && matchMedia("(min-width: 861px)").matches) f.focus();
-}
-function renderItems() {
-  $("itemList").innerHTML = formItems.map((i, k) =>
-    `<div class="irow"><span><b>${esc(i.name)}</b><small>${i.qty} × ${rupiah(i.price)} = ${rupiah(i.qty * i.price)}</small></span><button type="button" aria-label="Hapus barang" onclick="formItems.splice(${k},1);renderItems()">&times;</button></div>`).join("");
-}
-function addFormItem() {
-  const name = $("iName").value.trim(), qty = Number($("iQty").value) || 0, price = Number($("iPrice").value) || 0;
-  if (!name) return false;
-  if (qty < 1) { toast("Jumlah minimal 1"); return false; }
-  formItems.push({ name, qty, price });
-  $("iName").value = ""; $("iQty").value = 1; $("iPrice").value = "";
-  renderItems(); $("iName").focus();
-  return true;
-}
-const formTotal = () => formItems.reduce((s, i) => s + i.qty * i.price, 0);
-function renderReview() {
-  $("review").innerHTML = `<div><span>Pelanggan</span><b>${esc($("name").value.trim())}</b></div>
-    ${$("phone").value ? `<div><span>No. HP</span><b>${esc($("phone").value)}</b></div>` : ""}
-    <div><span>Tanggal</span><b>${fmtDate($("date").value)}</b></div><div><span>Jatuh tempo</span><b>${fmtDate($("due").value)}</b></div>
-    ${formItems.map((i) => `<div><span>${esc(i.name)} ×${i.qty}</span><b>${rupiah(i.qty * i.price)}</b></div>`).join("")}
-    <div class="tot"><span>Total utang</span><b>${rupiah(formTotal())}</b></div>`;
-}
-function validStep(n) {
-  if (n === 1 && !$("name").value.trim()) { toast("Isi nama pelanggan dulu"); $("name").focus(); return false; }
-  if (n === 2 && !$("date").value) { toast("Pilih tanggal transaksi"); return false; }
-  if (n === 3) {
-    if ($("iName").value.trim()) addFormItem();
-    if (!formItems.length) { toast("Tambahkan minimal satu barang"); return false; }
-  }
-  return true;
-}
-function resetForm() {
-  $("debtForm").reset();
-  $("editId").value = "";
-  formItems = [];
-  $("date").value = today();
-  $("iQty").value = 1;
-  renderItems();
-  $("formTitle").textContent = "Tambah hutang baru";
-  $("cancelEdit").hidden = true;
-  goStep(1);
-}
-$("addItem").onclick = addFormItem;
-$("wBack").onclick = () => goStep(step - 1);
-$("cancelEdit").onclick = () => { resetForm(); location.hash = "#daftar"; };
-$("dueChips").onclick = (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  const x = new Date(($("date").value || today()) + "T00:00:00");
-  x.setDate(x.getDate() + Number(b.dataset.d));
-  $("due").value = ymd(x);
+const P_ICON = {
+  search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3", user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
+  cart: "M3 4h2l2.4 11h10.2l2-8H6.2M9 20h.01M17 20h.01", heart: "M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z",
+  x: "M18 6L6 18M6 6l12 12", truck: "M1 6h13v10H1zM14 10h4l3 3v3h-7zM6 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", tag: "M20 12l-8 8-9-9V3h8zM7.5 7.5h.01", chat: "M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-6A8 8 0 1 1 21 12z",
+  pin: "M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
 };
-$("statusChips").onclick = (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  $("filter").value = b.dataset.f;
-  [...$("statusChips").children].forEach((x) => x.classList.toggle("on", x === b));
-  renderList();
-};
+const fillIcons = () => document.querySelectorAll("i[data-i]:empty").forEach((el) => {
+  el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P_ICON[el.dataset.i]}"/></svg>`;
+});
+const toast = (m) => { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2200); };
 
-$("debtForm").onsubmit = async (e) => {
-  e.preventDefault();
-  if (!validStep(step)) return;
-  if (step < STEPS) return goStep(step + 1);
-  const id = $("editId").value;
-  const data = { name: $("name").value.trim(), phone: $("phone").value.trim(), date: $("date").value, due: $("due").value, note: $("note").value.trim(), items: formItems.map((i) => ({ ...i })) };
-  const existing = id && debts.find((d) => d.id === id);
-  const debt = existing ? { ...existing, ...data } : { id: uid(), payments: [], ...data };
-  try { await upsertDebt(debt); } catch (err) { console.error(err); return toast("Gagal menyimpan ke Supabase"); }
-  if (existing) debts[debts.indexOf(existing)] = debt; else debts.unshift(debt);
-  toast(existing ? "Hutang diperbarui" : "Hutang disimpan");
-  resetForm();
-  render();
-  location.hash = "#daftar";
-};
+/* ---------- Data ---------- */
+const DEMO = [
+  ["Beras Premium 5 kg", 72000, 65000, "Sembako", "🍚", "Terlaris", 4.9], ["Minyak Goreng 2 L", 38000, null, "Sembako", "🛢️", "", 4.7],
+  ["Gula Pasir 1 kg", 17000, null, "Sembako", "🧂", "", 4.6], ["Kopi Bubuk 200 g", 28000, 24000, "Minuman", "☕", "Promo", 4.8],
+  ["Teh Celup 25 pcs", 12000, null, "Minuman", "🍵", "Baru", 4.5], ["Sabun Cuci Piring", 15000, null, "Rumah Tangga", "🧼", "", 4.6],
+  ["Mie Instan Box", 95000, 89000, "Makanan", "🍜", "Terlaris", 4.9], ["Biskuit Keluarga", 22000, null, "Makanan", "🍪", "Baru", 4.7],
+].map((d, i) => ({ id: "demo" + i, name: d[0], price: d[1], promo_price: d[2], category: d[3], emoji: d[4], badge: d[5], rating: d[6], featured: i < 4, ready: true, created_at: "2026-12-" + String(20 - i).padStart(2, "0") }));
+const DEMO_TESTI = [["Pelayanan cepat dan ramah. Barang selalu lengkap.", "Ibu Sari"], ["Harga bersahabat, pesan lewat WhatsApp mudah sekali.", "Pak Budi"], ["Produk asli dan rapi. Sudah langganan lama.", "Rina"]];
+let S = {}, P = [], demo = false;
+let cart = store("cart") || [], wish = store("wish") || [];
+
+async function get(path) {
+  const r = await fetch(`${SB}/${path}`, { headers: { apikey: KEY } });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+async function load() {
+  try { const s = await get("site_settings?id=eq.main&select=data"); S = (s[0] && s[0].data) || {}; } catch (e) { console.warn("pengaturan toko:", e.message); }
+  try { P = await get("storefront?select=*&order=created_at.desc"); } catch (e) { console.warn("etalase:", e.message); P = []; }
+  if (!P.length) { P = DEMO; demo = true; }
+  applyStore(); render(); fillIcons();
+}
 
 /* ---------- Tampilan ---------- */
-const P = {
-  home: "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", plus: "M12 5v14M5 12h14",
-  list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", card: "M3 6h18v13H3zM3 10h18M7 15h3",
-  gear: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
-  logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
-  moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
-  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
-  check: "M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4L12 14l-3-3", clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
-  users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
-  chart: "M3 3v18h18M7 15l4-4 3 3 5-6",
-  cart: "M3 4h2l2.4 11h10.2l2-8H6.2M9 20h.01M17 20h.01", box: "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
-  user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
-};
-function fillIcons() {
-  document.querySelectorAll("i[data-i]:empty").forEach((el) => {
-    el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[el.dataset.i]}"/></svg>`;
-  });
+function applyStore() {
+  const set = (id, v, attr) => { if (v && $(id)) attr ? ($(id)[attr] = v) : ($(id).textContent = v); };
+  set("storeName", S.name); set("fName", S.name); set("heroText", S.heroText); set("heroPromo", S.promo);
+  set("promoTitle", S.promoTitle); set("promoText", S.promoText); set("aboutText", S.about); set("addr", S.address); set("hours", S.hours);
+  set("waTxt", S.wa ? "WhatsApp " + S.wa : ""); document.title = (S.name || "CV.CAHAYA ABADI") + " · Toko";
+  if (S.heroTitle) $("heroTitle").textContent = S.heroTitle;
+  if (S.logo) document.querySelectorAll(".brand img").forEach((i) => (i.src = S.logo));
+  if (S.hero) $("heroImg").src = S.hero;
+  if (S.bg) document.querySelector(".bg").style.backgroundImage = `url(${S.bg})`;
+  $("sCount").textContent = demo ? "100+" : P.length;
+  $("demoNote").textContent = demo ? "Contoh tampilan. Tambahkan produk di aplikasi staf agar tampil di sini." : "";
+  const t = S.testimonials && S.testimonials.length ? S.testimonials : DEMO_TESTI;
+  $("testi").innerHTML = t.map((x) => `<div class="glass"><span class="stars">★★★★★</span><p>${esc(x[0])}</p><b>${esc(x[1])}</b></div>`).join("");
+}
+const stars = (r) => (r ? `<span class="stars" aria-label="Rating ${r}">${"★".repeat(Math.round(r))}${"☆".repeat(5 - Math.round(r))} <small>${Number(r).toFixed(1)}</small></span>` : "");
+function card(p) {
+  const sale = p.promo_price && p.promo_price < p.price, on = wish.includes(p.id);
+  return `<article class="pcard"><div class="pimg">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" onerror="this.parentNode.textContent='🛍️'">` : p.emoji || "🛍️"}</div>
+    ${p.badge ? `<span class="bdg">${esc(p.badge)}</span>` : ""}<button class="wish ${on ? "on" : ""}" data-w="${p.id}" aria-label="Wishlist" aria-pressed="${on}"><i data-i="heart"></i></button>
+    <div class="pbody"><h3>${esc(p.name)}</h3>${stars(p.rating)}<div class="price"><b>${rp(sale ? p.promo_price : p.price)}</b>${sale ? `<s>${rp(p.price)}</s>` : ""}</div>
+    <button class="add" data-a="${p.id}" ${p.ready === false ? "disabled" : ""}>${p.ready === false ? "Stok habis" : "+ Keranjang"}</button></div></article>`;
+}
+function render() {
+  const feat = P.filter((p) => p.featured), list = feat.length ? feat : P;
+  $("featured").innerHTML = list.slice(0, 8).map(card).join("");
+  $("newest").innerHTML = [...P].sort((a, b) => String(b.created_at).localeCompare(a.created_at)).slice(0, 4).map(card).join("");
+  const by = {}; P.forEach((p) => { const c = p.category || "Umum"; by[c] = (by[c] || 0) + 1; });
+  const em = { Sembako: "🍚", Minuman: "☕", Makanan: "🍜", "Rumah Tangga": "🧼", Umum: "🛍️" };
+  $("cats").innerHTML = Object.entries(by).map(([c, n]) => `<button class="cat" data-c="${esc(c)}"><span class="em">${em[c] || "📦"}</span><b>${esc(c)}</b><small>${n} produk</small></button>`).join("");
+  renderCart(); fillIcons();
 }
 
-const STATUS = { belum: ["Belum Dibayar", "warn"], sebagian: ["Dibayar Sebagian", "info"], lunas: ["Lunas", "ok"], telat: ["Terlambat", "bad"] };
-const statusOf = (d) => (isLunas(d) ? "lunas" : isTelat(d) ? "telat" : paid(d) > 0 ? "sebagian" : "belum");
-const badge = (d) => `<span class="badge ${STATUS[statusOf(d)][1]}">${STATUS[statusOf(d)][0]}</span>`;
-const empty = (icon, t, sub = "") => `<div class="empty"><i data-i="${icon}"></i><b>${t}</b><span>${sub}</span></div>`;
-
-function renderDashboard() {
-  const sum = (f) => debts.reduce((s, d) => s + f(d), 0);
-  $("statTotal").textContent = rupiah(sum(total));
-  $("statPaid").textContent = rupiah(sum(paid));
-  $("statSisa").textContent = rupiah(sum(sisa));
-  $("statCount").textContent = debts.filter((d) => !isLunas(d)).length + " orang";
-
-  const now = new Date();
-  const months = [...Array(6)].map((_, i) => {
-    const x = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
-    return { key: ymd(x).slice(0, 7), label: x.toLocaleDateString("id-ID", { month: "short" }), u: 0, p: 0 };
-  });
-  debts.forEach((d) => {
-    const m = months.find((x) => x.key === d.date.slice(0, 7));
-    if (m) m.u += total(d);
-    d.payments.forEach((p) => { const q = months.find((x) => x.key === p.date.slice(0, 7)); if (q) q.p += p.amount; });
-  });
-  const max = Math.max(1, ...months.flatMap((m) => [m.u, m.p]));
-  $("chart").innerHTML = debts.length
-    ? months.map((m) => `<div class="mcol"><div class="bars"><span class="b u" style="height:${(m.u / max) * 100}%" title="Utang ${rupiah(m.u)}"></span><span class="b p" style="height:${(m.p / max) * 100}%" title="Bayar ${rupiah(m.p)}"></span></div>${m.label}</div>`).join("")
-    : empty("chart", "Belum ada data", "Grafik muncul setelah Anda mencatat utang pertama.");
-
-  const t = today(), in7 = ymd(new Date(Date.now() + 7 * 864e5));
-  const open = debts.filter((d) => !isLunas(d) && d.due).sort((a, b) => a.due.localeCompare(b.due));
-  const row = (d) => `<button class="mini" onclick="openDetail('${d.id}')"><span><b>${esc(d.name)}</b><small>Tempo ${fmtDate(d.due)}</small></span><strong>${rupiah(sisa(d))}</strong></button>`;
-  const soon = open.filter((d) => d.due >= t && d.due <= in7), late = open.filter((d) => d.due < t);
-  $("dueSoon").innerHTML = soon.length ? soon.map(row).join("") : empty("clock", "Tidak ada", "Tidak ada utang jatuh tempo 7 hari ke depan.");
-  $("overdue").innerHTML = late.length ? late.map(row).join("") : empty("check", "Aman", "Tidak ada utang yang terlambat.");
-
-  const ev = debts.flatMap((d) => [{ k: "u", date: d.date, txt: "Utang baru · " + d.name, amt: total(d) },
-    ...d.payments.map((p) => ({ k: "p", date: p.date, txt: "Pembayaran · " + d.name, amt: p.amount }))])
-    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
-  $("activity").innerHTML = ev.length
-    ? ev.map((e) => `<div class="act ${e.k}"><span><b>${esc(e.txt)}</b><small>${fmtDate(e.date)}</small></span><strong>${rupiah(e.amt)}</strong></div>`).join("")
-    : empty("list", "Belum ada aktivitas", "Transaksi dan pembayaran terbaru tampil di sini.");
+/* ---------- Keranjang ---------- */
+const price = (p) => (p.promo_price && p.promo_price < p.price ? p.promo_price : p.price);
+function saveCart() { store("cart", cart); renderCart(); }
+function renderCart() {
+  const n = cart.reduce((a, c) => a + c.qty, 0), b = $("badge"); b.textContent = n; b.classList.add("pop"); setTimeout(() => b.classList.remove("pop"), 250);
+  $("cartList").innerHTML = cart.length ? cart.map((c, i) => `<div class="ci"><span><b>${esc(c.name)}</b><small>${rp(c.price)} × ${c.qty}</small></span><span class="qty"><button data-q="${i}" data-d="-1" aria-label="Kurangi">−</button><b>${c.qty}</b><button data-q="${i}" data-d="1" aria-label="Tambah">+</button></span></div>`).join("") : '<div class="empty">Keranjang masih kosong</div>';
+  $("cartTotal").textContent = rp(cart.reduce((a, c) => a + c.price * c.qty, 0));
 }
-
-function renderList() {
-  const q = $("search").value.trim().toLowerCase(), f = $("filter").value, a = $("dFrom").value, b = $("dTo").value;
-  const sorters = { baru: (x, y) => y.date.localeCompare(x.date), lama: (x, y) => x.date.localeCompare(y.date), total: (x, y) => total(y) - total(x), sisa: (x, y) => sisa(y) - sisa(x) };
-  const rows = debts.filter((d) => d.name.toLowerCase().includes(q) && (f === "semua" || statusOf(d) === f) && (!a || d.date >= a) && (!b || d.date <= b)).sort(sorters[$("sort").value]);
-  $("list").innerHTML = rows.length ? rows.map(cardHTML).join("")
-    : `<div>${empty("list", debts.length ? "Tidak ada yang cocok" : "Belum ada catatan utang", debts.length ? "Coba ubah pencarian atau filter." : "Mulai dari menu Tambah Utang.")}</div>`;
+function addToCart(id) {
+  const p = P.find((x) => x.id === id); if (!p) return;
+  const c = cart.find((x) => x.id === id); c ? c.qty++ : cart.push({ id, name: p.name, price: price(p), qty: 1 });
+  saveCart(); toast(`${p.name} masuk keranjang`);
 }
-
-function renderPayments() {
-  const rows = debts.flatMap((d) => d.payments.map((p) => ({ name: d.name, ...p }))).sort((x, y) => y.date.localeCompare(x.date));
-  $("payList").innerHTML = rows.length
-    ? rows.map((r) => `<div class="act p"><span><b>${esc(r.name)}</b><small>${fmtDate(r.date)}</small></span><strong>${rupiah(r.amount)}</strong></div>`).join("")
-    : empty("card", "Belum ada pembayaran", "Riwayat pembayaran dari semua pelanggan tampil di sini.");
-}
-
-function render() { renderDashboard(); renderList(); renderPayments(); renderStore(); renderProducts(); renderKasir(); fillIcons(); }
-
-function cardHTML(d) {
-  return `<button class="row" onclick="openDetail('${d.id}')">
-    <span class="avatar">${esc(d.name.trim().charAt(0).toUpperCase())}</span>
-    <span class="rmain"><b>${esc(d.name)}</b><small>${fmtDate(d.date)}${d.due ? " · Tempo " + fmtDate(d.due) : ""} · ${d.items.length} barang</small></span>
-    <span class="rside"><b class="${isLunas(d) ? "ok" : "bad"}">${rupiah(sisa(d))}</b>${badge(d)}</span></button>`;
-}
-
-["search", "filter", "sort", "dFrom", "dTo"].forEach((id) => $(id).addEventListener("input", renderList));
-
-/* ---------- Aksi ---------- */
-function editDebt(id) {
-  const d = debts.find((x) => x.id === id);
-  resetForm();
-  $("editId").value = id;
-  ["name", "phone", "date", "due", "note"].forEach((k) => ($(k).value = d[k] || ""));
-  formItems = d.items.map((i) => ({ ...i }));
-  renderItems();
-  $("formTitle").textContent = "Ubah data hutang";
-  $("cancelEdit").hidden = false;
-  $("detailDialog").close();
-  location.hash = "#tambah";
-}
-
-async function deleteDebt(id) {
-  const d = debts.find((x) => x.id === id);
-  if (!confirm(`Hapus catatan hutang ${d.name}?`)) return;
-  try { await removeDebt(id); } catch { return toast("Gagal menghapus"); }
-  debts = debts.filter((x) => x.id !== id);
-  render(); toast("Catatan dihapus");
-}
-
-function openDetail(id) {
-  const d = debts.find((x) => x.id === id);
-  const rows = d.items.map((i) =>
-    `<tr><td>${esc(i.name)}</td><td class="r">${i.qty}</td><td class="r">${rupiah(i.price)}</td><td class="r">${rupiah(i.qty * i.price)}</td></tr>`).join("");
-  const pays = d.payments.length
-    ? d.payments.map((p, idx) =>
-        `<tr><td>${fmtDate(p.date)}</td><td class="r">${rupiah(p.amount)}</td><td class="r"><button class="btn danger small" onclick="removePayment('${d.id}',${idx})">Batalkan</button></td></tr>`).join("")
-    : `<tr><td colspan="3" class="meta">Belum ada pembayaran.</td></tr>`;
-
-  $("detailBody").innerHTML = `
-    <div class="dlg-head">
-      <div><h2>${esc(d.name)}</h2><div class="meta">${esc(d.phone) || "Tanpa nomor HP"}</div></div>
-      <button class="btn ghost small" onclick="$('detailDialog').close()">Tutup</button>
-    </div>
-    <h3>Rincian barang</h3>
-    <table><tr><th>Barang</th><th class="r">Jml</th><th class="r">Harga</th><th class="r">Subtotal</th></tr>${rows}
-      <tr><th colspan="3">Total hutang</th><th class="r">${rupiah(total(d))}</th></tr></table>
-    ${d.note ? `<p class="meta">Catatan: ${esc(d.note)}</p>` : ""}
-    <h3>Riwayat pembayaran</h3>
-    <table>${pays}</table>
-    <p><strong>Sisa hutang: ${rupiah(sisa(d))}</strong></p>
-    ${isLunas(d) ? "" : `<form class="pay-form" onsubmit="addPayment(event,'${d.id}')">
-      <input type="number" id="payAmount" min="1" max="${sisa(d)}" placeholder="Jumlah bayar" required>
-      <button class="btn primary" type="submit">Catat bayar</button>
-    </form>`}`;
-  $("detailBody").insertAdjacentHTML("beforeend", `<div class="dact"><button class="btn ghost" onclick="editDebt('${d.id}')">Ubah</button><button class="btn danger" onclick="$('detailDialog').close();deleteDebt('${d.id}')">Hapus</button></div>`);
-  if (!$("detailDialog").open) $("detailDialog").showModal();
-}
-
-async function addPayment(e, id) {
-  e.preventDefault();
-  const d = debts.find((x) => x.id === id);
-  const amount = Math.min(Number($("payAmount").value), sisa(d));
-  if (amount <= 0) return;
-  d.payments.push({ date: today(), amount });
-  try { await savePayments(d); } catch { d.payments.pop(); return toast("Gagal menyimpan pembayaran"); }
-  render(); openDetail(id);
-  toast("Pembayaran dicatat");
-}
-
-async function removePayment(id, idx) {
-  const d = debts.find((x) => x.id === id);
-  const [removed] = d.payments.splice(idx, 1);
-  try { await savePayments(d); } catch { d.payments.splice(idx, 0, removed); return toast("Gagal membatalkan pembayaran"); }
-  render(); openDetail(id);
-}
-
-$("detailDialog").addEventListener("click", (e) => {
-  if (e.target === $("detailDialog")) $("detailDialog").close();
-});
-
-/* ---------- Ekspor CSV ---------- */
-$("exportBtn").onclick = () => {
-  if (!debts.length) return toast("Belum ada data");
-  const lines = [["Nama", "Tanggal", "Jatuh tempo", "Barang", "Total", "Dibayar", "Sisa"]];
-  debts.forEach((d) => lines.push([
-    d.name, d.date, d.due,
-    d.items.map((i) => `${i.name} x${i.qty}`).join("; "),
-    total(d), paid(d), sisa(d),
-  ]));
-  const csv = lines.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
-  a.download = "catatan-hutang.csv";
-  a.click();
-  URL.revokeObjectURL(a.href);
-};
-
-/* ---------- Navigasi halaman ---------- */
-const TITLES = { dashboard: "Dashboard", kasir: "Kasir", produk: "Produk", tambah: "Tambah Utang", daftar: "Daftar Utang", pembayaran: "Riwayat Pembayaran", pengaturan: "Pengaturan" };
-function route() {
-  const v = TITLES[location.hash.slice(1)] ? location.hash.slice(1) : "dashboard";
-  document.querySelectorAll(".view").forEach((s) => (s.hidden = s.id !== "v-" + v));
-  document.querySelectorAll("[data-v]").forEach((a) => a.classList.toggle("active", a.dataset.v === v));
-  $("pageTitle").textContent = TITLES[v];
-  scrollTo(0, 0);
-  document.body.classList.remove("nav-hide");
-  moveInd();
-  document.body.classList.add("nav");
-  setTimeout(() => document.body.classList.remove("nav"), 500);
-}
-addEventListener("hashchange", route);
-
-/* ---------- Tema & kata sandi ---------- */
-function setTheme(t) {
-  document.documentElement.dataset.theme = t;
-  try { localStorage.setItem("theme", t); } catch {}
-  $("themeSel").value = t;
-}
-$("themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
-$("themeSel").onchange = (e) => setTheme(e.target.value);
-$("themeSel").value = document.documentElement.dataset.theme;
-$("pwToggle").onclick = () => { const p = $("loginPass"); p.type = p.type === "password" ? "text" : "password"; };
-
-async function loadData() {
-  $("list").innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
-  ["chart", "dueSoon", "overdue", "activity"].forEach((id) => ($(id).innerHTML = '<div class="skel" style="height:80px"></div>'));
-  try {
-    debts = (await fetchDebts()).map(normalize);
-    try { [products, sales] = await Promise.all([DB.products.list(), DB.sales.list()]); storeReady = true; }
-    catch (e) { console.warn(e); storeReady = false; } // data utang tetap tampil walau tabel toko belum dibuat
-    // Migrasi sekali jalan dari localStorage versi lama
-    const old = JSON.parse(localStorage.getItem(OLD_KEY) || "[]");
-    if (!debts.length && old.length && confirm(`Ada ${old.length} catatan lama di browser ini. Pindahkan ke Supabase?`)) {
-      for (const d of old) await upsertDebt(d);
-      localStorage.removeItem(OLD_KEY);
-      debts = (await fetchDebts()).map(normalize);
-      toast("Data lama berhasil dipindahkan");
-    }
-    render();
-    setBanner(storeReady ? "" : "Fitur toko (Produk dan Kasir) belum aktif di database. Jalankan migrasi-toko.sql di Supabase SQL Editor, lalu muat ulang. Fitur utang tetap bisa dipakai.");
-  } catch (err) {
-    console.error(err);
-    render();
-    setBanner("Tidak bisa memuat data dari Supabase. Periksa koneksi internet, atau pastikan setup.sql dan migrasi-toko.sql sudah dijalankan, lalu muat ulang halaman.");
-  } finally { hideSplash(); }
-}
-
-function hideSplash() {
-  document.body.classList.remove("booting");
-  const s = $("splash");
-  if (s) { s.classList.add("off"); setTimeout(() => s.remove(), 500); }
-}
-setTimeout(hideSplash, 6000);
-
-$("loginForm").onsubmit = async (e) => {
-  e.preventDefault();
-  const btn = $("loginBtn");
-  btn.disabled = true;
-  $("loginError").textContent = "";
-  startWait();
-  try {
-    storeSession(await loginWith($("loginEmail").value, $("loginPass").value));
-    $("loginPass").value = "";
-    showApp();
-    loadData();
-  } catch (err) {
-    $("loginError").textContent = /invalid login/i.test(err.message)
-      ? "Nama pengguna atau kata sandi salah."
-      : "Tidak bisa masuk: " + err.message;
-  }
-  btn.disabled = false;
-  stopWait();
-};
-
-const doLogout = async () => {
-  try {
-    await fetch(AUTH_URL + "/logout", {
-      method: "POST",
-      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}` },
-    });
-  } catch {}
-  storeSession(null);
-  showLogin();
-};
-$("logoutBtn").onclick = $("logoutBtn2").onclick = doLogout;
-
-/* ---------- Toko: produk, kasir, penjualan ---------- */
-let products = [], sales = [], cart = [], payMethod = "tunai";
-const store = (t) => ({
-  list: () => api("?select=*&order=created_at.desc", {}, t),
-  put: (r) => api("", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(r) }, t),
-  del: (id) => api(`?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, t),
-  patch: (id, b) => api(`?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(b) }, t),
-});
-const DB = { products: store("products"), sales: store("sales"), staff: store("staff") };
-const low = (p) => p.stock <= p.min_stock;
-const stockBadge = (p) => (p.stock <= 0 ? '<span class="badge bad">Habis</span>' : low(p) ? '<span class="badge warn">Menipis</span>' : '<span class="badge ok">Aman</span>');
-
-function renderStore() {
-  const ts = sales.filter((x) => x.date === today());
-  $("todaySales").innerHTML = ts.length
-    ? `<div class="act p"><span><b>${ts.length} transaksi</b><small>Hari ini</small></span><strong>${rupiah(ts.reduce((a, x) => a + Number(x.total), 0))}</strong></div>`
-      + ts.slice(0, 4).map((x) => `<div class="act"><span><b>${esc(x.customer || "Tunai")}</b><small>${x.method === "utang" ? "Utang" : "Tunai"}</small></span><strong>${rupiah(x.total)}</strong></div>`).join("")
-    : empty("cart", "Belum ada penjualan", "Penjualan dari menu Kasir tampil di sini.");
-  const ls = products.filter(low);
-  $("lowStock").innerHTML = ls.length
-    ? ls.map((p) => `<button class="mini" onclick="openProd('${p.id}')"><span><b>${esc(p.name)}</b><small>Minimum ${p.min_stock} ${esc(p.unit)}</small></span><strong>Sisa ${p.stock}</strong></button>`).join("")
-    : empty("check", "Stok aman", "Tidak ada produk yang menipis.");
-}
-
-function renderProducts() {
-  const q = $("prSearch").value.trim().toLowerCase(), r = products.filter((p) => p.name.toLowerCase().includes(q));
-  $("prList").innerHTML = r.length
-    ? r.map((p) => `<button class="row" onclick="openProd('${p.id}')"><span class="avatar">${esc(p.name.charAt(0).toUpperCase())}</span><span class="rmain"><b>${esc(p.name)}</b><small>${rupiah(p.price)} · Stok ${p.stock} ${esc(p.unit)}</small></span><span class="rside">${stockBadge(p)}</span></button>`).join("")
-    : empty("box", products.length ? "Tidak ada yang cocok" : "Belum ada produk", "Tekan + Produk untuk menambah.");
-}
-
-function openProd(id) {
-  const p = products.find((x) => x.id === id) || { name: "", price: "", cost: "", stock: "", min_stock: 5, unit: "pcs" };
-  $("detailBody").innerHTML = `<form id="prForm" class="accform"><h3>${id ? "Ubah" : "Tambah"} produk</h3>
-    <label>Nama produk<input id="pfN" value="${esc(p.name)}" required></label>
-    <div class="two"><label>Harga jual<input id="pfP" type="number" inputmode="numeric" min="0" value="${p.price}"></label><label>Harga modal<input id="pfC" type="number" inputmode="numeric" min="0" value="${p.cost}"></label>
-    <label>Stok<input id="pfS" type="number" inputmode="decimal" min="0" value="${p.stock}"></label><label>Stok minimum<input id="pfM" type="number" min="0" value="${p.min_stock}"></label></div>
-    <label>Satuan<input id="pfU" value="${esc(p.unit)}"></label>
-    <div class="dact"><button type="button" class="btn ghost" onclick="$('detailDialog').close()">Batal</button>${id ? `<button type="button" class="btn danger" onclick="delProd('${id}')">Hapus</button>` : ""}<button class="btn primary" type="submit">Simpan</button></div></form>`;
-  $("prForm").onsubmit = async (e) => {
-    e.preventDefault();
-    const r = { id: id || uid(), name: $("pfN").value.trim(), price: +$("pfP").value || 0, cost: +$("pfC").value || 0, stock: +$("pfS").value || 0, min_stock: +$("pfM").value || 0, unit: $("pfU").value.trim() || "pcs" };
-    try { await DB.products.put(r); } catch { return toast("Gagal menyimpan produk"); }
-    const i = products.findIndex((x) => x.id === r.id);
-    if (i < 0) products.unshift(r); else products[i] = { ...products[i], ...r };
-    $("detailDialog").close(); render(); toast("Produk disimpan");
-  };
-  if (!$("detailDialog").open) $("detailDialog").showModal();
-}
-async function delProd(id) {
-  if (!confirm("Hapus produk ini?")) return;
-  try { await DB.products.del(id); } catch { return toast("Gagal menghapus"); }
-  products = products.filter((x) => x.id !== id);
-  $("detailDialog").close(); render(); toast("Produk dihapus");
-}
-
-function renderKasir() {
-  const q = $("pSearch").value.trim().toLowerCase(), r = products.filter((p) => p.name.toLowerCase().includes(q));
-  $("pGrid").innerHTML = r.length
-    ? r.map((p) => `<button type="button" class="pbtn" ${p.stock <= 0 ? "disabled" : ""} onclick="addCart('${p.id}')"><b>${esc(p.name)}</b><small>${rupiah(p.price)}</small><small>Stok ${p.stock}</small></button>`).join("")
-    : empty("box", "Belum ada produk", "Tambahkan produk di menu Produk.");
-  $("cart").innerHTML = cart.length
-    ? cart.map((c, i) => `<div class="irow"><span><b>${esc(c.name)}</b><small>${rupiah(c.price)} × ${c.qty} = ${rupiah(c.price * c.qty)}</small></span><span class="qty"><button type="button" onclick="cartQty(${i},-1)" aria-label="Kurangi">−</button><b>${c.qty}</b><button type="button" onclick="cartQty(${i},1)" aria-label="Tambah">+</button></span></div>`).join("")
-    : empty("cart", "Keranjang kosong", "Ketuk produk di atas untuk menambahkan.");
-  $("cTotal").textContent = rupiah(cart.reduce((a, c) => a + c.price * c.qty, 0));
-  $("saleList").innerHTML = sales.length
-    ? sales.slice(0, 8).map((x) => `<div class="act p"><span><b>${esc(x.customer || "Tunai")}</b><small>${fmtDate(x.date)} · ${x.method === "utang" ? "Utang" : "Tunai"}</small></span><strong>${rupiah(x.total)}</strong></div>`).join("")
-    : empty("list", "Belum ada penjualan", "Riwayat penjualan tampil di sini.");
-}
-function addCart(id) {
-  const p = products.find((x) => x.id === id), c = cart.find((x) => x.pid === id);
-  if ((c ? c.qty : 0) + 1 > p.stock) return toast("Stok tidak cukup");
-  if (c) c.qty++; else cart.push({ pid: id, name: p.name, price: p.price, qty: 1 });
-  renderKasir();
-}
-function cartQty(i, d) {
-  const c = cart[i], p = products.find((x) => x.id === c.pid), n = c.qty + d;
-  if (n <= 0) cart.splice(i, 1); else if (n > p.stock) return toast("Stok tidak cukup"); else c.qty = n;
-  renderKasir();
-}
-$("pSearch").oninput = renderKasir;
-$("prSearch").oninput = renderProducts;
-$("prAdd").onclick = () => openProd();
-$("payM").onclick = (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  payMethod = b.dataset.m;
-  [...$("payM").children].forEach((x) => x.classList.toggle("on", x === b));
-};
-$("cDone").onclick = async () => {
+$("checkout").onclick = () => {
   if (!cart.length) return toast("Keranjang masih kosong");
-  const cust = $("cCust").value.trim();
-  if (payMethod === "utang" && !cust) return toast("Isi nama pelanggan untuk penjualan utang");
-  const items = cart.map(({ name, qty, price }) => ({ name, qty, price }));
-  const sale = { id: uid(), date: today(), customer: cust, method: payMethod, items, total: items.reduce((a, i) => a + i.qty * i.price, 0), debt_id: null };
-  try {
-    if (payMethod === "utang") {
-      const d = { id: uid(), name: cust, phone: "", date: today(), due: "", note: "Penjualan kasir", items, payments: [] };
-      await upsertDebt(d); sale.debt_id = d.id; debts.unshift(d);
-    }
-    await DB.sales.put(sale);
-    for (const c of cart) {
-      const p = products.find((x) => x.id === c.pid);
-      await DB.products.patch(p.id, { stock: p.stock - c.qty });
-      p.stock -= c.qty;
-    }
-  } catch (err) { console.error(err); return toast("Gagal menyelesaikan penjualan"); }
-  sales.unshift(sale); cart = []; $("cCust").value = "";
-  render(); toast("Penjualan tercatat");
+  const total = cart.reduce((a, c) => a + c.price * c.qty, 0);
+  const text = `Halo, saya ingin memesan:\n${cart.map((c) => `- ${c.name} x${c.qty} = ${rp(c.price * c.qty)}`).join("\n")}\nTotal: ${rp(total)}`;
+  const wa = String(S.wa || "").replace(/\D/g, "");
+  if (!wa) { navigator.clipboard && navigator.clipboard.writeText(text); return toast("Nomor WhatsApp toko belum diatur. Pesanan disalin."); }
+  open(`https://wa.me/${wa.replace(/^0/, "62")}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
 };
+const panel = (open) => { $("cartBox").classList.toggle("on", open); $("cartBox").setAttribute("aria-hidden", !open); $("scrim").classList.toggle("on", open); };
+$("btnCart").onclick = () => panel(true); $("cartClose").onclick = () => panel(false);
 
-/* ---------- Tambah akun ---------- */
-$("accForm").onsubmit = async (e) => {
-  e.preventDefault();
-  const btn = e.submitter || e.target.querySelector("button");
-  btn.disabled = true;
-  try {
-    const d = await createAccount($("accUser").value, $("accPass").value);
-    const newId = d.user ? d.user.id : d.id;
-    if (!newId) throw new Error("ID akun baru tidak diterima");
-    await DB.staff.put({ user_id: newId, name: $("accUser").value.trim() }); // beri akses ke data toko
-    toast(d.access_token || (d.user && d.user.confirmed_at) ? "Akun berhasil dibuat" : "Akun dibuat, tetapi perlu konfirmasi email. Matikan Confirm email di Supabase.");
-    $("accForm").reset();
-  } catch (err) {
-    toast(/already/i.test(err.message) ? "Nama pengguna sudah dipakai" : /not allowed|disabled/i.test(err.message) ? "Pendaftaran dimatikan di Supabase" : "Gagal: " + err.message);
-  }
-  btn.disabled = false;
-};
-
-/* ---------- Animasi login ---------- */
-let waitTimer;
-const WAIT = ["Memeriksa akun Anda…", "Mengamankan sesi masuk…", "Menyiapkan dashboard…", "Mengambil data utang…", "Sedikit lagi, hampir selesai…"];
-function startWait() {
-  let n = 0;
-  if (!$("loginWait")) return;
-  $("loginWait").hidden = false;
-  $("waitMsg").textContent = WAIT[0];
-  clearInterval(waitTimer);
-  waitTimer = setInterval(() => { n = Math.min(n + 1, WAIT.length - 1); $("waitMsg").textContent = WAIT[n]; }, 1500);
-}
-function stopWait() {
-  clearInterval(waitTimer);
-  if ($("loginWait")) $("loginWait").hidden = true;
-  if ($("loginError").textContent) { const f = $("loginForm"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); }
-}
-
-/* ---------- Navbar & sentuhan (HP/Android) ---------- */
-function moveInd() {
-  const a = document.querySelector(".bottom a.active"), ind = document.querySelector(".bottom .ind");
-  if (a && ind) { ind.style.width = a.offsetWidth + "px"; ind.style.transform = `translateX(${a.offsetLeft}px)`; }
-}
-addEventListener("resize", moveInd);
-let lastY = scrollY;
-addEventListener("scroll", () => {
-  const y = scrollY;
-  if (Math.abs(y - lastY) > 8) document.body.classList.toggle("nav-hide", y > lastY && y > 80);
-  lastY = y;
-}, { passive: true });
-document.addEventListener("focusin", (e) => { if (e.target.matches("input,select,textarea")) document.body.classList.add("kb"); });
-document.addEventListener("focusout", () => setTimeout(() => { if (!(document.activeElement && document.activeElement.matches("input,select,textarea"))) document.body.classList.remove("kb"); }, 100));
-document.addEventListener("pointerdown", (e) => {
-  const t = e.target.closest(".btn,.side a,.bottom a,.round,.out");
-  if (!t) return;
-  if (t.matches(".bottom a") && navigator.vibrate) navigator.vibrate(8);
-  const r = t.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2, s = document.createElement("span");
-  s.className = "rip";
-  s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
-  t.appendChild(s);
-  setTimeout(() => s.remove(), 600);
+/* ---------- Klik: tambah, wishlist, kategori, jumlah ---------- */
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-a],[data-w],[data-c],[data-q]"); if (!t) return;
+  if (t.dataset.a) addToCart(t.dataset.a);
+  if (t.dataset.w) { const id = t.dataset.w; wish = wish.includes(id) ? wish.filter((x) => x !== id) : [...wish, id]; store("wish", wish); document.querySelectorAll(`[data-w="${id}"]`).forEach((b) => { b.classList.toggle("on", wish.includes(id)); b.setAttribute("aria-pressed", wish.includes(id)); }); toast(wish.includes(id) ? "Ditambahkan ke wishlist" : "Dihapus dari wishlist"); }
+  if (t.dataset.c) { openSearch(t.dataset.c); }
+  if (t.dataset.q) { const c = cart[+t.dataset.q]; c.qty += +t.dataset.d; if (c.qty <= 0) cart.splice(+t.dataset.q, 1); saveCart(); }
 });
-function metaTheme() {
-  const m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.content = document.documentElement.dataset.theme === "dark" ? "#0F1722" : "#F4F6F9";
-}
-new MutationObserver(metaTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-metaTheme();
 
-resetForm();
-fillIcons();
-render();
-if (session) { showApp(); loadData(); } else { showLogin(); hideSplash(); }
+/* ---------- Pencarian ---------- */
+function openSearch(q = "") { $("sov").hidden = false; $("scrim").classList.add("on"); $("sIn").value = q; $("sIn").focus(); runSearch(); }
+function runSearch() { const q = $("sIn").value.trim().toLowerCase(); const r = P.filter((p) => !q || p.name.toLowerCase().includes(q) || (p.category || "").toLowerCase() === q); $("sRes").innerHTML = r.length ? r.map(card).join("") : '<div class="empty">Produk tidak ditemukan</div>'; fillIcons(); }
+$("btnSearch").onclick = () => openSearch(); $("sIn").oninput = runSearch;
+$("sClose").onclick = () => { $("sov").hidden = true; if (!$("cartBox").classList.contains("on") && !$("links").classList.contains("on")) $("scrim").classList.remove("on"); };
+
+/* ---------- Navbar ---------- */
+const links = [...document.querySelectorAll("#links a")];
+function moveInk() { const a = document.querySelector("#links a.active"), k = $("ink"); if (a && innerWidth > 900) { k.style.width = a.offsetWidth * .5 + "px"; k.style.transform = `translateX(${a.offsetLeft + a.offsetWidth * .25}px)`; } }
+function menu(open) { $("links").classList.toggle("on", open); $("burger").setAttribute("aria-expanded", open); $("scrim").classList.toggle("on", open); }
+$("burger").onclick = () => menu(!$("links").classList.contains("on"));
+links.forEach((a) => a.addEventListener("click", () => menu(false)));
+$("scrim").onclick = () => { menu(false); panel(false); $("sov").hidden = true; $("scrim").classList.remove("on"); };
+addEventListener("keydown", (e) => { if (e.key === "Escape") $("scrim").click(); });
+addEventListener("scroll", () => $("nav").classList.toggle("scrolled", scrollY > 30), { passive: true });
+addEventListener("resize", moveInk);
+const spy = new IntersectionObserver((en) => en.forEach((x) => { if (x.isIntersecting) { links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + x.target.id)); moveInk(); } }), { rootMargin: "-45% 0px -50% 0px" });
+["beranda", "produk", "kategori", "promo", "tentang"].forEach((id) => spy.observe($(id)));
+
+/* ---------- Animasi ---------- */
+const io = new IntersectionObserver((en) => en.forEach((x) => { if (x.isIntersecting) { x.target.classList.add("in"); io.unobserve(x.target); } }), { threshold: .08 });
+document.querySelectorAll(".rv").forEach((s) => io.observe(s));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!reduce) addEventListener("pointermove", (e) => { if (innerWidth < 900) return; $("heroImg").style.transform = `translate(${(e.clientX / innerWidth - .5) * 18}px,${(e.clientY / innerHeight - .5) * 18}px)`; });
+document.addEventListener("pointerdown", (e) => {
+  const t = e.target.closest(".btn,.add,.ib"); if (!t) return;
+  const r = t.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2, s = document.createElement("span");
+  s.className = "rip"; s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`; t.appendChild(s); setTimeout(() => s.remove(), 600);
+});
+
+/* ---------- Newsletter ---------- */
+$("newsForm").onsubmit = async (e) => {
+  e.preventDefault(); const email = $("newsMail").value.trim();
+  try {
+    const r = await fetch(`${SB}/subscribers`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ email }) });
+    toast(r.ok || r.status === 409 ? "Terima kasih, Anda sudah terdaftar!" : "Pendaftaran belum aktif. Coba lagi nanti.");
+    if (r.ok || r.status === 409) $("newsMail").value = "";
+  } catch { toast("Tidak ada koneksi. Coba lagi nanti."); }
+};
+
+/* ---------- Mulai ---------- */
+fillIcons(); renderCart(); moveInk();
+const done = () => $("load").classList.add("off");
+addEventListener("load", () => setTimeout(done, 300)); setTimeout(done, 2500);
+load();
