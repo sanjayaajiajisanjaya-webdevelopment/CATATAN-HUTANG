@@ -129,3 +129,11 @@ table{width:100%;border-collapse:collapse;font-size:.92rem;margin:6px 0 12px}th,
   dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;padding:18px}.pay-form{flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Layar pembuka */
+#splash{position:fixed;inset:0;z-index:999;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--bg);color:var(--ink);transition:opacity .45s,visibility .45s}
+#splash.off{opacity:0;visibility:hidden}#splash .logo{width:64px;height:64px;font-size:1.4rem;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.1);box-shadow:0 0 0 12px color-mix(in srgb,var(--pri) 15%,transparent)}}
+.ld{width:140px;height:4px;border-radius:4px;background:var(--line);overflow:hidden}.ld i{display:block;width:40%;height:100%;border-radius:4px;background:var(--pri);animation:slide 1s ease-in-out infinite}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(350%)}}
+.set .btn{text-decoration:none}
