@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F4F6F9">
 <title>CV.CAHAYA ABADI · Manajemen Utang</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
 </head>
 <body class="logged-out">
+<div id="topbar"></div>
 <div id="splash"><div class="logo">CA</div><b>CV.CAHAYA ABADI</b><div class="ld"><i></i></div></div>
 
 <section id="loginView" class="login-wrap" hidden>
@@ -18,7 +19,7 @@
     <h1>Selamat Datang Kembali</h1>
     <p class="muted">Catat transaksi, pantau pembayaran, dan lihat sisa utang usaha CV.CAHAYA ABADI dalam satu aplikasi.</p>
     <label>Nama pengguna
-      <input type="text" id="loginEmail" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Masukkan nama pengguna" required>
+      <input type="text" id="loginEmail" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Nama pengguna bebas" required>
     </label>
     <label>Kata sandi
       <div class="pw">
@@ -75,54 +76,45 @@
       </section>
 
       <section class="view" id="v-tambah" hidden>
-        <form id="debtForm" class="panel form" autocomplete="off">
-          <h3 id="formTitle">Tambah hutang baru</h3>
-          <input type="hidden" id="editId">
-          <fieldset><legend>Informasi pelanggan</legend>
-            <div class="grid">
-              <label>Nama pelanggan<input type="text" id="name" placeholder="Contoh: Budi Santoso" required></label>
-              <label>No. HP (opsional)<input type="tel" id="phone" placeholder="08xxxxxxxxxx"></label>
-              <label>Tanggal transaksi<input type="date" id="date" required></label>
-              <label>Jatuh tempo (opsional)<input type="date" id="due"></label>
-            </div>
-          </fieldset>
-          <fieldset><legend>Rincian barang</legend>
-            <div id="items"></div>
-            <button type="button" id="addItem" class="btn ghost">+ Tambah Barang</button>
-          </fieldset>
-          <fieldset><legend>Catatan</legend>
-            <textarea id="note" rows="2" placeholder="Contoh: dibayar tiap akhir bulan"></textarea>
-          </fieldset>
-          <div class="summary">
-            <div><small>Jumlah barang</small><b id="formCount">0 item</b></div>
-            <div><small>Total utang</small><strong id="formTotal">Rp 0</strong></div>
-            <div class="actions">
-              <button type="button" id="cancelEdit" class="btn ghost" hidden>Batal</button>
-              <button type="submit" class="btn primary">Simpan Utang</button>
-            </div>
-          </div>
-        </form>
-      </section>
+  <form id="debtForm" class="panel wiz" autocomplete="off" novalidate>
+    <input type="hidden" id="editId">
+    <div class="wtop"><h3 id="formTitle">Tambah hutang baru</h3><button type="button" id="cancelEdit" class="btn ghost small" hidden>Batal</button></div>
+    <div class="sbar"><i id="sfill"></i></div>
+    <div class="slabels"><span>Pelanggan</span><span>Tanggal</span><span>Barang</span><span>Cek</span></div>
+    <div class="step" data-s="1"><h4>Siapa pelanggannya?</h4><p class="muted">Mulai dari nama. Nomor HP boleh dikosongkan.</p>
+      <label>Nama pelanggan<input id="name" placeholder="Contoh: Budi Santoso" enterkeyhint="next"></label>
+      <label>No. HP (opsional)<input id="phone" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx"></label></div>
+    <div class="step" data-s="2" hidden><h4>Kapan transaksinya?</h4>
+      <label>Tanggal transaksi<input type="date" id="date"></label>
+      <label>Jatuh tempo (opsional)<input type="date" id="due"></label>
+      <div class="chips" id="dueChips"><button type="button" data-d="7">+7 hari</button><button type="button" data-d="14">+14 hari</button><button type="button" data-d="30">+30 hari</button></div></div>
+    <div class="step" data-s="3" hidden><h4>Barang apa saja?</h4><p class="muted">Tambahkan satu per satu.</p>
+      <label>Nama barang<input id="iName" placeholder="Contoh: Beras 5 kg"></label>
+      <div class="two"><label>Jumlah<input id="iQty" type="number" inputmode="numeric" min="1" value="1"></label><label>Harga satuan<input id="iPrice" type="number" inputmode="numeric" min="0" placeholder="0"></label></div>
+      <button type="button" id="addItem" class="btn ghost">+ Tambah ke daftar</button>
+      <div id="itemList" class="ilist"></div></div>
+    <div class="step" data-s="4" hidden><h4>Cek lagi sebelum disimpan</h4><div id="review" class="review"></div>
+      <label>Catatan (opsional)<textarea id="note" rows="2" placeholder="Contoh: dibayar akhir bulan"></textarea></label></div>
+    <div class="wnav"><button type="button" id="wBack" class="btn ghost" hidden>Kembali</button><button type="submit" id="wNext" class="btn primary">Lanjut</button></div>
+  </form>
+</section>
 
-      <section class="view" id="v-daftar" hidden>
-        <div class="toolbar">
-          <input type="search" id="search" placeholder="Cari nama pelanggan">
-          <select id="filter" aria-label="Status">
-            <option value="semua">Semua status</option><option value="belum">Belum Dibayar</option>
-            <option value="sebagian">Dibayar Sebagian</option><option value="lunas">Lunas</option><option value="telat">Terlambat</option>
-          </select>
-          <select id="sort" aria-label="Urutkan">
-            <option value="baru">Terbaru</option><option value="lama">Terlama</option>
-            <option value="total">Total terbesar</option><option value="sisa">Sisa terbesar</option>
-          </select>
-          <label class="dt">Dari<input type="date" id="dFrom"></label>
-          <label class="dt">Sampai<input type="date" id="dTo"></label>
-          <button id="exportBtn" class="btn ghost" type="button">Unduh CSV</button>
-        </div>
-        <div id="list" class="list"></div>
-      </section>
+<section class="view" id="v-daftar" hidden>
+  <div class="panel flush">
+    <div class="lhead">
+      <input type="search" id="search" placeholder="Cari nama pelanggan">
+      <div class="chips scroll" id="statusChips"><button data-f="semua" class="on">Semua</button><button data-f="belum">Belum</button><button data-f="sebagian">Sebagian</button><button data-f="telat">Terlambat</button><button data-f="lunas">Lunas</button></div>
+      <input type="hidden" id="filter" value="semua">
+      <details class="more"><summary>Urutkan &amp; filter tanggal</summary>
+        <div class="two"><label>Urutkan<select id="sort"><option value="baru">Terbaru</option><option value="lama">Terlama</option><option value="total">Total terbesar</option><option value="sisa">Sisa terbesar</option></select></label><span></span>
+        <label>Dari<input type="date" id="dFrom"></label><label>Sampai<input type="date" id="dTo"></label></div>
+        <button id="exportBtn" class="btn ghost small" type="button">Unduh CSV</button></details>
+    </div>
+    <div id="list" class="rows"></div>
+  </div>
+</section>
 
-      <section class="view" id="v-pembayaran" hidden>
+<section class="view" id="v-pembayaran" hidden>
         <div class="panel"><div id="payList"></div></div>
       </section>
 
@@ -132,6 +124,10 @@
           <label>Tema<select id="themeSel"><option value="light">Terang</option><option value="dark">Gelap</option></select></label>
           <h3>Akun</h3>
           <p>Masuk sebagai <b id="acctEmail"></b></p>
+          <h3>Tambah akun</h3>
+          <form id="accForm" class="accform"><label>Nama pengguna<input id="accUser" required autocapitalize="none" spellcheck="false" placeholder="Bebas, tanpa batas karakter"></label>
+            <label>Kata sandi<input id="accPass" type="password" required placeholder="Bebas, tanpa minimal karakter"></label>
+            <button class="btn primary" type="submit"><span class="spin"></span>Buat akun</button><small class="muted">Setiap akun memiliki catatan hutangnya sendiri.</small></form>
           <a class="btn ghost" href="portofolio.html">Tentang Developer</a>
           <button id="logoutBtn2" class="btn danger" type="button">Keluar</button>
         </div>
@@ -150,6 +146,6 @@
 
 <dialog id="detailDialog"><div id="detailBody"></div></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="script.js"></script>
+<script src="script.js?v=4"></script>
 </body>
 </html>
