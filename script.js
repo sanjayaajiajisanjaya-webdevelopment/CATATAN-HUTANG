@@ -5,7 +5,8 @@ let debts = [];
 
 const $ = (id) => document.getElementById(id);
 const rupiah = (n) => "Rp " + Math.round(n).toLocaleString("id-ID");
-const today = () => new Date().toISOString().slice(0, 10);
+const ymd = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+const today = () => ymd(new Date());
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const fmtDate = (d) => (d ? new Date(d + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "-");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -97,6 +98,8 @@ function showApp() {
   $("loginView").hidden = true;
   $("appView").hidden = false;
   $("navLinks").hidden = false;
+  $("acctEmail").textContent = ((session && session.email) || "").replace("@" + USER_DOMAIN, "");
+  route();
 }
 const normalize = (r) => ({ ...r, phone: r.phone || "", due: r.due || "", note: r.note || "", items: r.items || [], payments: r.payments || [] });
 const toRow = (d) => ({ id: d.id, name: d.name, phone: d.phone, date: d.date, due: d.due || null, note: d.note, items: d.items, payments: d.payments });
@@ -146,12 +149,14 @@ function readItems() {
 }
 
 function updateFormTotal() {
-  let sum = 0;
+  let sum = 0, qty = 0;
   [...$("items").children].forEach((r) => {
     const sub = (Number(r.querySelector(".i-qty").value) || 0) * (Number(r.querySelector(".i-price").value) || 0);
     r.querySelector(".sub").textContent = rupiah(sub);
     sum += sub;
+    qty += Number(r.querySelector(".i-qty").value) || 0;
   });
+  $("formCount").textContent = qty + " item";
   $("formTotal").textContent = rupiah(sum);
 }
 
@@ -199,50 +204,100 @@ $("debtForm").onsubmit = async (e) => {
 };
 
 /* ---------- Tampilan ---------- */
-function render() {
-  const all = debts;
-  $("statTotal").textContent = rupiah(all.reduce((s, d) => s + total(d), 0));
-  $("statPaid").textContent = rupiah(all.reduce((s, d) => s + paid(d), 0));
-  $("statSisa").textContent = rupiah(all.reduce((s, d) => s + sisa(d), 0));
-  $("statCount").textContent = all.filter((d) => !isLunas(d)).length + " orang";
-
-  const q = $("search").value.trim().toLowerCase();
-  const f = $("filter").value;
-  const shown = all.filter((d) =>
-    d.name.toLowerCase().includes(q) &&
-    (f === "semua" || (f === "lunas" ? isLunas(d) : !isLunas(d)))
-  );
-
-  $("list").innerHTML = shown.length
-    ? shown.map(cardHTML).join("")
-    : `<div class="empty">${all.length ? "Tidak ada data yang cocok." : "Belum ada catatan hutang. Tambahkan lewat formulir di atas."}</div>`;
+const P = {
+  home: "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", plus: "M12 5v14M5 12h14",
+  list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", card: "M3 6h18v13H3zM3 10h18M7 15h3",
+  gear: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
+  logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
+  moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  check: "M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4L12 14l-3-3", clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
+  users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
+  chart: "M3 3v18h18M7 15l4-4 3 3 5-6",
+};
+function fillIcons() {
+  document.querySelectorAll("i[data-i]:empty").forEach((el) => {
+    el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[el.dataset.i]}"/></svg>`;
+  });
 }
 
+const STATUS = { belum: ["Belum Dibayar", "warn"], sebagian: ["Dibayar Sebagian", "info"], lunas: ["Lunas", "ok"], telat: ["Terlambat", "bad"] };
+const statusOf = (d) => (isLunas(d) ? "lunas" : isTelat(d) ? "telat" : paid(d) > 0 ? "sebagian" : "belum");
+const badge = (d) => `<span class="badge ${STATUS[statusOf(d)][1]}">${STATUS[statusOf(d)][0]}</span>`;
+const empty = (icon, t, sub = "") => `<div class="empty"><i data-i="${icon}"></i><b>${t}</b><span>${sub}</span></div>`;
+
+function renderDashboard() {
+  const sum = (f) => debts.reduce((s, d) => s + f(d), 0);
+  $("statTotal").textContent = rupiah(sum(total));
+  $("statPaid").textContent = rupiah(sum(paid));
+  $("statSisa").textContent = rupiah(sum(sisa));
+  $("statCount").textContent = debts.filter((d) => !isLunas(d)).length + " orang";
+
+  const now = new Date();
+  const months = [...Array(6)].map((_, i) => {
+    const x = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
+    return { key: ymd(x).slice(0, 7), label: x.toLocaleDateString("id-ID", { month: "short" }), u: 0, p: 0 };
+  });
+  debts.forEach((d) => {
+    const m = months.find((x) => x.key === d.date.slice(0, 7));
+    if (m) m.u += total(d);
+    d.payments.forEach((p) => { const q = months.find((x) => x.key === p.date.slice(0, 7)); if (q) q.p += p.amount; });
+  });
+  const max = Math.max(1, ...months.flatMap((m) => [m.u, m.p]));
+  $("chart").innerHTML = debts.length
+    ? months.map((m) => `<div class="mcol"><div class="bars"><span class="b u" style="height:${(m.u / max) * 100}%" title="Utang ${rupiah(m.u)}"></span><span class="b p" style="height:${(m.p / max) * 100}%" title="Bayar ${rupiah(m.p)}"></span></div>${m.label}</div>`).join("")
+    : empty("chart", "Belum ada data", "Grafik muncul setelah Anda mencatat utang pertama.");
+
+  const t = today(), in7 = ymd(new Date(Date.now() + 7 * 864e5));
+  const open = debts.filter((d) => !isLunas(d) && d.due).sort((a, b) => a.due.localeCompare(b.due));
+  const row = (d) => `<button class="mini" onclick="openDetail('${d.id}')"><span><b>${esc(d.name)}</b><small>Tempo ${fmtDate(d.due)}</small></span><strong>${rupiah(sisa(d))}</strong></button>`;
+  const soon = open.filter((d) => d.due >= t && d.due <= in7), late = open.filter((d) => d.due < t);
+  $("dueSoon").innerHTML = soon.length ? soon.map(row).join("") : empty("clock", "Tidak ada", "Tidak ada utang jatuh tempo 7 hari ke depan.");
+  $("overdue").innerHTML = late.length ? late.map(row).join("") : empty("check", "Aman", "Tidak ada utang yang terlambat.");
+
+  const ev = debts.flatMap((d) => [{ k: "u", date: d.date, txt: "Utang baru · " + d.name, amt: total(d) },
+    ...d.payments.map((p) => ({ k: "p", date: p.date, txt: "Pembayaran · " + d.name, amt: p.amount }))])
+    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  $("activity").innerHTML = ev.length
+    ? ev.map((e) => `<div class="act ${e.k}"><span><b>${esc(e.txt)}</b><small>${fmtDate(e.date)}</small></span><strong>${rupiah(e.amt)}</strong></div>`).join("")
+    : empty("list", "Belum ada aktivitas", "Transaksi dan pembayaran terbaru tampil di sini.");
+}
+
+function renderList() {
+  const q = $("search").value.trim().toLowerCase(), f = $("filter").value, a = $("dFrom").value, b = $("dTo").value;
+  const sorters = { baru: (x, y) => y.date.localeCompare(x.date), lama: (x, y) => x.date.localeCompare(y.date), total: (x, y) => total(y) - total(x), sisa: (x, y) => sisa(y) - sisa(x) };
+  const rows = debts.filter((d) => d.name.toLowerCase().includes(q) && (f === "semua" || statusOf(d) === f) && (!a || d.date >= a) && (!b || d.date <= b)).sort(sorters[$("sort").value]);
+  $("list").innerHTML = rows.length ? rows.map(cardHTML).join("")
+    : `<div class="panel">${empty("list", debts.length ? "Tidak ada yang cocok" : "Belum ada catatan utang", debts.length ? "Coba ubah pencarian atau filter." : "Mulai dari menu Tambah Utang.")}</div>`;
+}
+
+function renderPayments() {
+  const rows = debts.flatMap((d) => d.payments.map((p) => ({ name: d.name, ...p }))).sort((x, y) => y.date.localeCompare(x.date));
+  $("payList").innerHTML = rows.length
+    ? rows.map((r) => `<div class="act p"><span><b>${esc(r.name)}</b><small>${fmtDate(r.date)}</small></span><strong>${rupiah(r.amount)}</strong></div>`).join("")
+    : empty("card", "Belum ada pembayaran", "Riwayat pembayaran dari semua pelanggan tampil di sini.");
+}
+
+function render() { renderDashboard(); renderList(); renderPayments(); fillIcons(); }
+
 function cardHTML(d) {
-  const status = isLunas(d) ? "Lunas" : isTelat(d) ? "Lewat tempo" : "Belum lunas";
-  const cls = isTelat(d) ? "badge telat" : "badge";
-  const names = d.items.map((i) => `${esc(i.name)} (${i.qty})`).join(", ");
+  const names = d.items.map((i) => `${esc(i.name)} ×${i.qty}`).join(", ");
   return `
-  <article class="debt-card ${isLunas(d) ? "lunas" : ""}">
-    <div>
-      <h3>${esc(d.name)}<span class="${cls}">${status}</span></h3>
-      <div class="meta">${fmtDate(d.date)}${d.due ? " · tempo " + fmtDate(d.due) : ""}</div>
-      <div class="meta">${names}</div>
-    </div>
-    <div class="amounts">
-      <div class="meta">Total ${rupiah(total(d))} · Dibayar ${rupiah(paid(d))}</div>
-      <div class="sisa">Sisa ${rupiah(sisa(d))}</div>
-      <div class="card-actions">
-        <button class="btn ghost small" onclick="openDetail('${d.id}')">Detail &amp; bayar</button>
-        <button class="btn ghost small" onclick="editDebt('${d.id}')">Ubah</button>
-        <button class="btn danger small" onclick="deleteDebt('${d.id}')">Hapus</button>
-      </div>
+  <article class="debt-card">
+    <div class="dc-main"><div class="avatar">${esc(d.name.trim().charAt(0).toUpperCase())}</div>
+      <div style="min-width:0"><h3>${esc(d.name)} ${badge(d)}</h3>
+        <div class="meta">${d.phone ? esc(d.phone) + " · " : ""}${fmtDate(d.date)}${d.due ? " · Tempo " + fmtDate(d.due) : ""}</div>
+        <div class="meta items">${names}</div></div></div>
+    <div class="dc-nums"><div><small>Total</small><b>${rupiah(total(d))}</b></div><div><small>Dibayar</small><b class="ok">${rupiah(paid(d))}</b></div><div><small>Sisa</small><b class="bad">${rupiah(sisa(d))}</b></div></div>
+    <div class="card-actions">
+      <button class="btn ghost small" onclick="openDetail('${d.id}')">Detail &amp; bayar</button>
+      <button class="btn ghost small" onclick="editDebt('${d.id}')">Ubah</button>
+      <button class="btn danger small" onclick="deleteDebt('${d.id}')">Hapus</button>
     </div>
   </article>`;
 }
 
-$("search").oninput = render;
-$("filter").onchange = render;
+["search", "filter", "sort", "dFrom", "dTo"].forEach((id) => $(id).addEventListener("input", renderList));
 
 /* ---------- Aksi ---------- */
 function editDebt(id) {
@@ -337,17 +392,30 @@ $("exportBtn").onclick = () => {
   URL.revokeObjectURL(a.href);
 };
 
-/* ---------- Menu aktif saat scroll ---------- */
-const links = document.querySelectorAll(".nav-links a");
-const obs = new IntersectionObserver((entries) => {
-  entries.forEach((en) => {
-    if (en.isIntersecting) links.forEach((l) => l.classList.toggle("active", l.getAttribute("href") === "#" + en.target.id));
-  });
-}, { rootMargin: "-40% 0px -55% 0px" });
-document.querySelectorAll(".section").forEach((s) => obs.observe(s));
+/* ---------- Navigasi halaman ---------- */
+const TITLES = { dashboard: "Dashboard", tambah: "Tambah Utang", daftar: "Daftar Utang", pembayaran: "Riwayat Pembayaran", pengaturan: "Pengaturan" };
+function route() {
+  const v = TITLES[location.hash.slice(1)] ? location.hash.slice(1) : "dashboard";
+  document.querySelectorAll(".view").forEach((s) => (s.hidden = s.id !== "v-" + v));
+  document.querySelectorAll("[data-v]").forEach((a) => a.classList.toggle("active", a.dataset.v === v));
+  $("pageTitle").textContent = TITLES[v];
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+
+/* ---------- Tema & kata sandi ---------- */
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("theme", t); } catch {}
+  $("themeSel").value = t;
+}
+$("themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+$("themeSel").onchange = (e) => setTheme(e.target.value);
+$("themeSel").value = document.documentElement.dataset.theme;
+$("pwToggle").onclick = () => { const p = $("loginPass"); p.type = p.type === "password" ? "text" : "password"; };
 
 async function loadData() {
-  $("list").innerHTML = '<div class="empty">Memuat data…</div>';
+  $("list").innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
   try {
     debts = (await fetchDebts()).map(normalize);
     // Migrasi sekali jalan dari localStorage versi lama
@@ -388,7 +456,7 @@ $("loginForm").onsubmit = async (e) => {
   btn.disabled = false;
 };
 
-$("logoutBtn").onclick = async () => {
+const doLogout = async () => {
   try {
     await fetch(AUTH_URL + "/logout", {
       method: "POST",
@@ -398,7 +466,9 @@ $("logoutBtn").onclick = async () => {
   storeSession(null);
   showLogin();
 };
+$("logoutBtn").onclick = $("logoutBtn2").onclick = doLogout;
 
 resetForm();
+fillIcons();
 render();
 if (session) { showApp(); loadData(); } else { showLogin(); }
