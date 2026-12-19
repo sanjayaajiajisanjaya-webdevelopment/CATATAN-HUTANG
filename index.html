@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F4F6F9">
-<title>CV.CAHAYA ABADI · Manajemen Utang</title>
-<link rel="stylesheet" href="style.css?v=4">
+<title>CV.CAHAYA ABADI · Manajemen Toko</title>
+<link rel="stylesheet" href="style.css?v=5">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
 </head>
 <body class="logged-out">
@@ -36,9 +36,11 @@
 
 <div id="appView" class="shell" hidden>
   <aside class="side" id="navLinks">
-    <div class="brand"><div class="logo">CA</div><div><b>CV.CAHAYA ABADI</b><small>Manajemen Utang</small></div></div>
+    <div class="brand"><div class="logo">CA</div><div><b>CV.CAHAYA ABADI</b><small>Manajemen Toko</small></div></div>
     <nav>
       <a href="#dashboard" data-v="dashboard"><i data-i="home"></i>Dashboard</a>
+      <a href="#kasir" data-v="kasir"><i data-i="cart"></i>Kasir</a>
+      <a href="#produk" data-v="produk"><i data-i="box"></i>Produk</a>
       <a href="#tambah" data-v="tambah"><i data-i="plus"></i>Tambah Utang</a>
       <a href="#daftar" data-v="daftar"><i data-i="list"></i>Daftar Utang</a>
       <a href="#pembayaran" data-v="pembayaran"><i data-i="card"></i>Riwayat Pembayaran</a>
@@ -73,6 +75,20 @@
           <div class="panel"><h3>Terlambat</h3><div id="overdue"></div></div>
           <div class="panel"><h3>Aktivitas terbaru</h3><div id="activity"></div></div>
         </div>
+        <div class="cols two"><div class="panel"><h3>Penjualan hari ini</h3><div id="todaySales"></div></div><div class="panel"><h3>Stok menipis</h3><div id="lowStock"></div></div></div>
+      </section>
+
+      <section class="view" id="v-kasir" hidden>
+        <div class="panel"><h3>Pilih produk</h3><input type="search" id="pSearch" placeholder="Cari produk"><div id="pGrid" class="pgrid"></div></div>
+        <div class="panel"><h3>Keranjang</h3><div id="cart"></div>
+          <label>Nama pelanggan (wajib jika utang)<input id="cCust" placeholder="Opsional untuk tunai"></label>
+          <div class="chips" id="payM" style="margin:12px 0"><button type="button" data-m="tunai" class="on">Tunai</button><button type="button" data-m="utang">Utang</button></div>
+          <div class="summary"><div><small>Total</small><strong id="cTotal">Rp 0</strong></div><div class="actions"><button id="cDone" class="btn primary" type="button">Selesaikan</button></div></div></div>
+        <div class="panel"><h3>Penjualan terbaru</h3><div id="saleList"></div></div>
+      </section>
+
+      <section class="view" id="v-produk" hidden>
+        <div class="panel flush"><div class="lhead"><input type="search" id="prSearch" placeholder="Cari produk"><button id="prAdd" class="btn primary small" type="button">+ Produk</button></div><div id="prList" class="rows"></div></div>
       </section>
 
       <section class="view" id="v-tambah" hidden>
@@ -102,6 +118,7 @@
 <section class="view" id="v-daftar" hidden>
   <div class="panel flush">
     <div class="lhead">
+      <a class="btn primary small" href="#tambah" style="justify-self:start">+ Tambah Utang</a>
       <input type="search" id="search" placeholder="Cari nama pelanggan">
       <div class="chips scroll" id="statusChips"><button data-f="semua" class="on">Semua</button><button data-f="belum">Belum</button><button data-f="sebagian">Sebagian</button><button data-f="telat">Terlambat</button><button data-f="lunas">Lunas</button></div>
       <input type="hidden" id="filter" value="semua">
@@ -124,6 +141,8 @@
           <label>Tema<select id="themeSel"><option value="light">Terang</option><option value="dark">Gelap</option></select></label>
           <h3>Akun</h3>
           <p>Masuk sebagai <b id="acctEmail"></b></p>
+          <h3>Menu lainnya</h3>
+          <a class="btn ghost" href="#tambah">Tambah Utang</a><a class="btn ghost" href="#pembayaran">Riwayat Pembayaran</a>
           <h3>Tambah akun</h3>
           <form id="accForm" class="accform"><label>Nama pengguna<input id="accUser" required autocapitalize="none" spellcheck="false" placeholder="Bebas, tanpa batas karakter"></label>
             <label>Kata sandi<input id="accPass" type="password" required placeholder="Bebas, tanpa minimal karakter"></label>
@@ -137,15 +156,15 @@
 
   <nav class="bottom"><span class="ind"></span>
     <a href="#dashboard" data-v="dashboard"><i data-i="home"></i>Dashboard</a>
-    <a href="#tambah" data-v="tambah"><i data-i="plus"></i>Tambah</a>
-    <a href="#daftar" data-v="daftar"><i data-i="list"></i>Daftar</a>
-    <a href="#pembayaran" data-v="pembayaran"><i data-i="card"></i>Bayar</a>
+    <a href="#kasir" data-v="kasir"><i data-i="cart"></i>Kasir</a>
+    <a href="#produk" data-v="produk"><i data-i="box"></i>Produk</a>
+    <a href="#daftar" data-v="daftar"><i data-i="list"></i>Utang</a>
     <a href="#pengaturan" data-v="pengaturan"><i data-i="gear"></i>Lainnya</a>
   </nav>
 </div>
 
 <dialog id="detailDialog"><div id="detailBody"></div></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="script.js?v=4"></script>
+<script src="script.js?v=5"></script>
 </body>
 </html>
