@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F4F6F9">
 <title>CV.CAHAYA ABADI · Manajemen Toko</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=7">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
 </head>
 <body class="logged-out">
 <div id="topbar"></div>
+<div id="bootErr" class="booterr"><b>Aplikasi belum bisa dimuat</b><p>Muat ulang halaman (Ctrl + Shift + R). Pastikan <code>style.css</code> dan <code>script.js</code> berada satu folder dengan <code>index.html</code>.</p><button class="btn primary" onclick="location.reload()">Muat ulang</button></div>
 <div id="splash"><div class="logo">CA</div><b>CV.CAHAYA ABADI</b><div class="ld"><i></i></div></div>
 
 <section id="loginView" class="login-wrap" hidden>
@@ -58,6 +59,7 @@
     </header>
 
     <main>
+      <div id="banner" class="banner" hidden></div>
       <section class="view" id="v-dashboard">
         <div class="stats">
           <div class="stat"><i class="ico navy" data-i="card"></i><span>Total Utang</span><strong id="statTotal">Rp 0</strong></div>
@@ -165,6 +167,6 @@
 
 <dialog id="detailDialog"><div id="detailBody"></div></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="script.js?v=5"></script>
+<script src="script.js?v=7"></script>
 </body>
 </html>
