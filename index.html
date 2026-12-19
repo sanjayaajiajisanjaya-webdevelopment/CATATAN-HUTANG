@@ -8,6 +8,7 @@
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
 </head>
 <body class="logged-out">
+<div id="splash"><div class="logo">CA</div><b>CV.CAHAYA ABADI</b><div class="ld"><i></i></div></div>
 
 <section id="loginView" class="login-wrap" hidden>
   <form id="loginForm" class="login-card">
@@ -37,6 +38,7 @@
       <a href="#daftar" data-v="daftar"><i data-i="list"></i>Daftar Utang</a>
       <a href="#pembayaran" data-v="pembayaran"><i data-i="card"></i>Riwayat Pembayaran</a>
       <a href="#pengaturan" data-v="pengaturan"><i data-i="gear"></i>Pengaturan</a>
+      <a href="portfolio.html"><i data-i="user"></i>Developer</a>
     </nav>
     <button id="logoutBtn" class="out" type="button"><i data-i="logout"></i>Keluar</button>
   </aside>
@@ -126,6 +128,7 @@
           <label>Tema<select id="themeSel"><option value="light">Terang</option><option value="dark">Gelap</option></select></label>
           <h3>Akun</h3>
           <p>Masuk sebagai <b id="acctEmail"></b></p>
+          <a class="btn ghost" href="portfolio.html">Tentang Developer</a>
           <button id="logoutBtn2" class="btn danger" type="button">Keluar</button>
         </div>
       </section>
