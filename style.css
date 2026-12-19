@@ -137,3 +137,43 @@ table{width:100%;border-collapse:collapse;font-size:.92rem;margin:6px 0 12px}th,
 .ld{width:140px;height:4px;border-radius:4px;background:var(--line);overflow:hidden}.ld i{display:block;width:40%;height:100%;border-radius:4px;background:var(--pri);animation:slide 1s ease-in-out infinite}
 @keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(350%)}}
 .set .btn{text-decoration:none}
+
+/* ===== Animasi & penyempurnaan HP ===== */
+html{-webkit-text-size-adjust:100%}body{overscroll-behavior-x:none}
+a,button,select,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.btn,.side a,.bottom a,.round,.out{position:relative;overflow:hidden}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.2;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+
+/* Login: latar bergerak, kartu muncul berurutan, penanda menunggu */
+.login-wrap{position:relative;overflow:hidden;min-height:100vh;min-height:100dvh}
+.blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.45;pointer-events:none;animation:drift 14s ease-in-out infinite alternate}
+.b1{width:320px;height:320px;background:var(--pri);top:-80px;left:-60px}
+.b2{width:260px;height:260px;background:var(--ok);bottom:-70px;right:-40px;animation-delay:-5s;opacity:.28}
+.b3{width:200px;height:200px;background:var(--warn);top:40%;right:20%;animation-delay:-9s;opacity:.2}
+@keyframes drift{to{transform:translate(60px,40px) scale(1.2)}}
+.login-card{position:relative;z-index:1}
+.login-card>*{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+.login-card>:nth-child(2){animation-delay:.06s}.login-card>:nth-child(3){animation-delay:.12s}.login-card>:nth-child(4){animation-delay:.18s}.login-card>:nth-child(5){animation-delay:.24s}.login-card>:nth-child(n+6){animation-delay:.3s}
+.login-card .logo{animation:rise .55s both,float 3.2s ease-in-out .6s infinite}@keyframes float{50%{transform:translateY(-6px)}}
+.login-card.shake{animation:shake .45s}@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.wait{display:grid;gap:8px;text-align:center;font-size:.85rem;color:var(--muted)}
+.wbar{height:5px;border-radius:5px;background:var(--soft);overflow:hidden}
+.wbar i{display:block;height:100%;width:35%;border-radius:5px;background:linear-gradient(90deg,var(--pri),var(--ok));animation:slide 1.1s ease-in-out infinite}
+#waitMsg{animation:fadeMsg 1.5s ease infinite}@keyframes fadeMsg{0%{opacity:0;transform:translateY(4px)}20%,80%{opacity:1;transform:none}100%{opacity:.4}}
+
+/* Navbar */
+.side a:hover{transform:translateX(3px)}.side a:before{content:"";position:absolute;left:0;top:25%;bottom:25%;width:3px;border-radius:3px;background:#fff;transform:scaleY(0);transition:transform .25s}
+.side a.active:before{transform:scaleY(1)}.side a{transition:background .2s,color .2s,transform .2s}
+.stat{animation:rise .5s both}.stat:nth-child(2){animation-delay:.06s}.stat:nth-child(3){animation-delay:.12s}.stat:nth-child(4){animation-delay:.18s}
+@media(max-width:860px){
+  .top{position:sticky;top:0;z-index:20;padding-bottom:10px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px)}
+  .bottom{transition:transform .35s cubic-bezier(.3,1,.4,1)}
+  body.nav-hide .bottom,body.kb .bottom{transform:translateY(150%)}
+  .bottom .ind{position:absolute;top:6px;bottom:6px;left:0;border-radius:14px;background:var(--soft);transition:transform .4s cubic-bezier(.3,1.35,.5,1),width .3s;z-index:0}
+  .bottom a{z-index:1;background:none!important}.bottom a.active i{animation:pop .4s}
+  @keyframes pop{40%{transform:translateY(-4px) scale(1.2)}}
+  .bottom a:active{transform:scale(.92)}
+  .login-card{padding:26px 20px}
+}
+@media(min-width:861px){.bottom .ind{display:none}}
