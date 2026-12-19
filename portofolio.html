@@ -1,271 +1,155 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Portofolio Aji Sanjaya, siswa kelas XII Al-Biruni SMA Sains Tahfizh Islamic Center Siak.">
-    <title>Portofolio - Aji Sanjaya</title>
-    <link rel="stylesheet" href="../style.css">
-    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
-    <style>
-        /* ===== LATAR VIDEO ===== */
-        .pf-bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
-            background:radial-gradient(800px 500px at 80% 0,rgba(197,161,90,.25),transparent 60%),linear-gradient(160deg,#0B3B2D,#06231A)}
-        .pf-bg video{width:100%;height:100%;object-fit:cover;transition:opacity .6s}
-        .pf-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(6,35,26,.78),rgba(6,35,26,.9))}
-        body.pf-video-mati .pf-bg video{opacity:0}
-
-        /* ===== HALAMAN ===== */
-        .pf{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:2.5rem 1.2rem 1rem;color:#EAF1ED}
-        .pf p{color:#D5E0DA;margin-bottom:.9rem}
-        .pf h2{color:#fff;border-bottom:1px solid rgba(255,255,255,.14)}
-        .pf h2 i{color:var(--emas)}
-        .pf h3{color:#fff}
-        .pf a{color:var(--emas-terang)}
-        .pf em{color:#fff}
-
-        /* Hero */
-        .pf-hero{text-align:center;padding:2.5rem 0 2rem;border-bottom:1px solid rgba(255,255,255,.12)}
-        .pf-foto{position:relative;width:180px;height:180px;margin:0 auto 1.4rem;border-radius:50%;padding:5px;
-            background:conic-gradient(var(--emas),var(--emas-terang),var(--emas-tua),var(--emas));box-shadow:0 0 40px rgba(197,161,90,.3);transition:transform .4s var(--ease)}
-        .pf-foto:hover{transform:scale(1.04) rotate(-2deg)}
-        .pf-foto .dalam{width:100%;height:100%;border-radius:50%;overflow:hidden;background:#06231A;display:flex;align-items:center;justify-content:center}
-        .pf-foto img{width:100%;height:100%;object-fit:cover;display:block}
-        .pf-foto .inisial{font-family:var(--font-judul);font-size:4.5rem;color:var(--emas)}
-        .pf-lencana{display:inline-block;border:1px solid rgba(197,161,90,.6);color:var(--emas-terang);padding:.25rem 1rem;border-radius:999px;font-size:.75rem;letter-spacing:2px;text-transform:uppercase;margin-bottom:1rem}
-        .pf-nama{font-size:clamp(2rem,6vw,3.2rem);color:#fff;margin-bottom:.2rem}
-        .pf-nama small{font-family:var(--font-isi);font-size:.9rem;font-weight:500;color:var(--emas-terang);display:block;margin-top:.3rem}
-        .pf-peran{font-size:1.15rem;color:var(--emas-terang);min-height:1.9rem;margin:.6rem 0 .3rem}
-        .pf-peran span{border-right:2px solid var(--emas);padding-right:4px;animation:kedip .8s infinite}
-        .pf-sub{color:#B9C9C0;max-width:560px;margin:0 auto 1.4rem}
-        .pf-aksi{display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap}
-        .pf-aksi .btn-kecil{padding:.7rem 1.5rem;font-size:.9rem}
-
-        /* Kartu kaca */
-        .pf-sec{padding:2rem 0 0}
-        .pf-kartu{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:var(--radius);padding:1.5rem;backdrop-filter:blur(10px);
-            transition:transform .35s var(--ease),border-color .3s,background .3s}
-        .pf-kartu:hover{border-color:rgba(197,161,90,.55);background:rgba(255,255,255,.09)}
-        .pf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
-        .pf-fakta i{font-size:1.4rem;color:var(--emas);margin-bottom:.4rem}
-        .pf-fakta b{display:block;color:#fff}
-        .pf-fakta small{color:#B9C9C0}
-        .pf-chip{display:inline-block;margin:.2rem .3rem .2rem 0;padding:.25rem .9rem;border-radius:999px;border:1px solid rgba(197,161,90,.5);background:rgba(197,161,90,.1);color:var(--emas-terang);font-size:.85rem}
-        .pf-catatan{border-left:4px solid var(--emas);background:rgba(197,161,90,.1);border-radius:12px;padding:1rem 1.2rem}
-        .pf-catatan p{margin:0;font-size:.93rem}
-        .pf-daftar{padding-left:1.1rem;color:#D5E0DA;font-size:.93rem;columns:2;column-gap:2rem}
-        .pf-daftar li{margin:.2rem 0;break-inside:avoid}
-
-        /* Perjalanan */
-        .pf-garis{position:relative;padding-left:1.6rem;border-left:2px solid rgba(197,161,90,.5);margin-left:.5rem}
-        .pf-langkah{position:relative;margin-bottom:1.1rem}
-        .pf-langkah::before{content:"";position:absolute;left:-2.15rem;top:.35rem;width:14px;height:14px;border-radius:50%;background:var(--emas);box-shadow:0 0 0 4px rgba(197,161,90,.2)}
-        .pf-langkah b{color:#fff}.pf-langkah p{margin:.1rem 0 0;font-size:.93rem}
-
-        /* Pemutar musik */
-        .pf-musik{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
-        .pf-play{width:58px;height:58px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,var(--emas-terang),var(--emas));color:#1a1405;font-size:1.3rem;flex-shrink:0;transition:transform .2s var(--ease)}
-        .pf-play:hover{transform:scale(1.08)}
-        .pf-trek{flex:1;min-width:200px}
-        .pf-trek b{display:block;color:#fff}
-        .pf-bar{display:flex;align-items:center;gap:.6rem;margin-top:.4rem;font-size:.78rem;color:#B9C9C0}
-        .pf-bar input{flex:1;padding:0;height:6px;accent-color:#C5A15A;background:transparent;border:none;box-shadow:none}
-        .pf-bar input:focus{box-shadow:none}
-
-        /* Tombol video */
-        .pf-videobtn{position:fixed;left:14px;bottom:14px;z-index:900;display:flex;align-items:center;gap:.5rem;padding:.5rem 1rem;border-radius:999px;border:1px solid var(--emas);
-            background:rgba(6,35,26,.85);color:var(--emas-terang);font-size:.82rem;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s,color .2s}
-        .pf-videobtn:hover{background:var(--emas);color:#1a1405}
-
-        @media(max-width:640px){.pf-daftar{columns:1}.pf-foto{width:150px;height:150px}.pf-videobtn span{display:none}}
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Portofolio Aji Sanjaya, siswa kelas XII Al-Biruni SMA Sains Tahfizh Islamic Center Siak.">
+<title>Portofolio · Aji Sanjaya</title>
+<style>
+:root{--ink:#EAF0F7;--mut:#A9B7C8;--acc:#E5A93D;--navy:#24364B;--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:"Inter","Segoe UI",system-ui,Arial,sans-serif;background:#0F1722;color:var(--ink);line-height:1.65}
+a{color:var(--acc)}p{margin:0 0 .9rem;color:#D3DCE7}h2{font-size:1.25rem;margin:0 0 .9rem}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(700px 400px at 85% 0,rgba(229,169,61,.16),transparent 60%),linear-gradient(160deg,#24364B,#0F1722)}
+.bg video{width:100%;height:100%;object-fit:cover;transition:opacity .6s}.bg:after{content:"";position:absolute;inset:0;background:rgba(15,23,34,.82)}
+body.novid .bg video{opacity:0}
+#load{position:fixed;inset:0;z-index:999;display:grid;place-items:center;align-content:center;gap:18px;background:#0F1722;transition:opacity .5s,visibility .5s}
+#load.off{opacity:0;visibility:hidden}
+.ring{width:54px;height:54px;border:4px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
+.wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:72px 16px 90px}
+.back{position:fixed;top:14px;left:14px;z-index:50;padding:9px 16px;border-radius:999px;background:rgba(15,23,34,.8);border:1px solid var(--line);backdrop-filter:blur(8px);text-decoration:none;font-size:.85rem;font-weight:600;color:var(--ink);transition:background .2s}
+.back:hover{background:var(--navy)}
+.hero{text-align:center;padding:24px 0 36px;border-bottom:1px solid var(--line)}
+.foto{width:clamp(130px,34vw,176px);aspect-ratio:1;margin:0 auto 18px;border-radius:50%;padding:5px;background:conic-gradient(var(--acc),#F3D08A,#52677D,var(--acc));box-shadow:0 0 40px rgba(229,169,61,.25);transition:transform .4s}
+.foto:hover{transform:scale(1.04) rotate(-2deg)}
+.foto div{width:100%;height:100%;border-radius:50%;overflow:hidden;background:#0F1722;display:grid;place-items:center;font-size:4rem;color:var(--acc);font-weight:800}
+.foto img{width:100%;height:100%;object-fit:cover}
+.tag{display:inline-block;padding:4px 14px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:.72rem;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px}
+h1{font-size:clamp(1.9rem,7vw,3rem);margin:0;line-height:1.15}h1 small{display:block;font-size:.9rem;font-weight:500;color:var(--acc);margin-top:6px}
+.role{min-height:1.9rem;font-size:1.1rem;color:#F3D08A;margin:10px 0 4px}.role span{border-right:2px solid var(--acc);padding-right:4px;animation:blink .8s infinite}@keyframes blink{50%{border-color:transparent}}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:12px;border:1px solid var(--acc);background:var(--acc);color:#1a1405;font-weight:700;text-decoration:none;font:inherit;font-weight:700;cursor:pointer;transition:transform .15s,filter .2s}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}.btn.g{background:transparent;color:var(--acc)}
+section{padding-top:36px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:20px;backdrop-filter:blur(10px);transition:border-color .3s,transform .3s}
+.card:hover{border-color:rgba(229,169,61,.5)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.fact{display:flex;gap:12px;align-items:flex-start}.fact span{font-size:1.6rem}.fact b{display:block}.fact small{color:var(--mut);overflow-wrap:anywhere}
+.chip{display:inline-block;margin:3px 4px 3px 0;padding:4px 14px;border-radius:999px;border:1px solid rgba(229,169,61,.5);background:rgba(229,169,61,.1);color:#F3D08A;font-size:.85rem}
+.note{border-left:4px solid var(--acc);background:rgba(229,169,61,.1);border-radius:12px;padding:14px 18px;margin-top:14px;font-size:.92rem}.note p{margin:0}
+ul.f{columns:2;column-gap:28px;padding-left:18px;font-size:.93rem;color:#D3DCE7}ul.f li{margin:3px 0;break-inside:avoid}
+.tl{border-left:2px solid rgba(229,169,61,.5);margin-left:8px;padding-left:24px}
+.tl div{position:relative;margin-bottom:16px}.tl div:before{content:"";position:absolute;left:-32px;top:7px;width:14px;height:14px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(229,169,61,.2)}
+.tl p{margin:0;font-size:.93rem}
+.pl{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.pl button{width:46px;height:46px;border-radius:50%;border:0;background:var(--acc);color:#1a1405;font-size:1.1rem;cursor:pointer;transition:transform .15s}.pl button:hover{transform:scale(1.08)}
+.pl button.s{width:38px;height:38px;background:var(--glass);color:var(--ink);border:1px solid var(--line)}
+.tr{flex:1;min-width:200px}.tr b{display:block}
+.bar{display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--mut)}.bar input{flex:1;height:6px;accent-color:#E5A93D}
+.vbtn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:50;padding:9px 16px;border-radius:999px;border:1px solid var(--acc);background:rgba(15,23,34,.85);color:var(--acc);font:inherit;font-size:.82rem;cursor:pointer;backdrop-filter:blur(6px)}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}.rv.in{opacity:1;transform:none}
+footer{text-align:center;margin-top:40px;font-size:.88rem;color:var(--mut)}
+@media(max-width:640px){ul.f{columns:1}.wrap{padding-top:64px}.card{padding:16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+</style>
 </head>
-<body data-base="../" data-halaman="portofolio">
-    <div class="pf-bg" aria-hidden="true">
-        <video id="pfVideo" autoplay muted loop playsinline preload="metadata">
-            <source src="../item/kucing.mp4" type="video/mp4">
-        </video>
+<body>
+<div id="load"><div class="ring"></div><small style="color:var(--mut)">Memuat portofolio…</small></div>
+<div class="bg" aria-hidden="true"><video id="vid" autoplay muted loop playsinline preload="metadata"><source src="item/kucing.mp4" type="video/mp4"></video></div>
+<a class="back" href="index.html">← Kembali ke aplikasi</a>
+
+<main class="wrap">
+  <header class="hero">
+    <div class="foto"><div><img src="item/foto-saya.jpeg" alt="Foto Aji Sanjaya" onerror="this.remove();this.parentNode.textContent='A'"></div></div>
+    <span class="tag">★ Portofolio</span>
+    <h1>AJI SANJAYA S.kom<small>S.Kom gaa tuhh (aamiin, wkwk 🤲)</small></h1>
+    <p class="role"><span id="role"></span></p>
+    <p style="color:var(--mut)">Siswa SMA Sains Tahfizh Islamic Center Siak, kelas XII Al-Biruni.</p>
+    <div class="btns"><a class="btn" href="#proyek">Lihat Proyek</a><a class="btn g" href="#kontak">Kontak</a></div>
+  </header>
+
+  <section class="rv"><h2>👤 About me</h2>
+    <div class="card">
+      <p>Halo semuaaa! 👋 Apa kabar? Semoga sehat selalu.</p>
+      <p><em>Get to know :</em> aku siswa biasa yang sedang menempuh pendidikan di <b style="color:#F3D08A">SMA Sains Tahfizh Islamic Center Siak</b>, sekarang duduk di kelas <b style="color:#F3D08A">XII Al-Biruni</b>.</p>
+      <p>Awalnya aku membuat website ini karena iseng dan penasaran, udah gitu juga dapat motivasi dari guru TIK/KKA ku di sekolah haha: <em>seperti apa sih sebuah website bekerja?</em></p>
+      <p>Dari rasa penasaran itu aku mulai belajar bagaimana tulisan, gambar, dan warna bisa tersusun rapi di layar, dan bagaimana kode sederhana akhirnya bisa dilihat siapa saja di dunia. Semuanya masih proses belajar, tapi aku menikmati setiap langkahnya. Oiya, web ini lebih bagus lagi tampilannya kalau dibuka di desktop/PC.</p>
+      <p style="margin:0">Makasih udah dateng yaaa. Aku berharap semoga ke depannya kita sukses selalu dan menggapai impian kita masing-masing. Thank uu</p>
     </div>
+    <div class="note"><p><b>Catatan jujur:</b> website <b>SMASTIC V2</b> bukan informasi resmi sekolah secara real-time dan masih dalam tahap pengembangan, jadi masih memakai local storage (belum 100 persen online). Website ini dibuat untuk belajar bagaimana sebuah website berjalan, dan aku juga dibantu AI dalam mengerjakannya. 😄</p></div>
+  </section>
 
-    <nav id="navbar" class="navbar"></nav>
+  <section class="rv"><h2>🪪 Fun fact</h2><div class="grid" id="facts"></div></section>
 
-    <main class="pf">
-        <!-- HERO -->
-        <header class="pf-hero fade-in">
-            <div class="pf-foto"><div class="dalam">
-                <img src="../item/foto-saya.jpeg" alt="Foto Aji Sanjaya" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
-                <span class="inisial" style="display:none">A</span>
-            </div></div>
-            <span class="pf-lencana"><i class="fa fa-star"></i> Portofolio</span>
-            <h1 class="pf-nama">AJI SANJAYA S.kom<small>S.Kom gaa tuhh (aamiin, wkwk 🤲)</small></h1>
-            <p class="pf-peran"><span id="pfPeran"></span></p>
-            <p class="pf-sub">Siswa SMA Sains Tahfizh Islamic Center Siak, kelas XII Al-Biruni.</p>
-            <div class="pf-aksi">
-                <a class="btn btn-kecil btn-green" href="../index.html"><i class="fa fa-home"></i> Kembali ke dashboard hutang</a>
-                <a class="btn btn-kecil btn-garis" href="#proyek"><i class="fa fa-code"></i> Lihat Proyek</a>
-            </div>
-        </header>
+  <section class="rv"><h2>💻 What I'm studying</h2><div class="card">
+    <span class="chip">HTML</span><span class="chip">CSS</span><span class="chip">JavaScript</span><span class="chip">Supabase</span><span class="chip">Desain tampilan</span><span class="chip">Belajar bareng AI</span><span class="chip">Deploy website</span>
+    <p style="margin:12px 0 0;font-size:.9rem">Masih terus belajar, jadi daftar ini akan bertambah seiring waktu.</p></div></section>
 
-        <!-- TENTANG -->
-        <section class="pf-sec muncul" style="padding:2rem 0 0;max-width:none">
-            <h2><i class="fa fa-user"></i> About me</h2>
-            <div class="pf-kartu">
-                <p>Halo semuaaa! 👋 Apa kabar? Semoga sehat selalu.</p>
-                <p><em>Get to know :</em> aku siswa biasa yang sedang menempuh pendidikan di <b style="color:var(--emas-terang)">SMA Sains Tahfizh Islamic Center Siak</b>, sekarang duduk di kelas <b style="color:var(--emas-terang)">XII Al-Biruni</b>.</p>
-                <p>Awalnya aku membuat website ini karena iseng dan penasaran udah gitu juga dapat motivasi dari guru TIK/KKA ku di sekolah haha: <em>seperti apa sih sebuah website bekerja?</em></p>
-                <p>Dari rasa penasaran itu aku mulai belajar bagaimana tulisan, gambar, dan warna bisa tersusun rapi di layar, dan bagaimana kode sederhana akhirnya bisa dilihat siapa saja di dunia. Semuanya masih proses belajar, tapi aku menikmati setiap langkahnya.oiya, web ini lebih bagus lagi tampilannya klk di desktop/pc karena codingannya lebih kesana.</p>
-                <p style="margin-bottom:0">makasih udah dateng yaaa. aku berharap semoga kedepannya kita sukses selalu dan mengapai impian kita masing masing. thank uu</p>
-            </div>
-            <div class="pf-catatan" style="margin-top:1rem">
-                <p><i class="fa fa-info-circle"></i> <b>Catatan jujur:</b> website <b>SMASTIC V2</b> bukan informasi resmi sekolah secara real-time dan website ini masih dalam tahap pengembangan jadi, masih local storage yang artinya penyimpanan seluruh role akun dan fiturnya tersimpan di perangkat masing masing (blm 100 persen online). Website ini dibuat untuk belajar gimana sebuah website berjalan, dan aku juga di bantu AI dalam ngerjainnya. 😄</p>
-            </div>
-        </section>
+  <section class="rv" id="proyek"><h2>🚀 Proyek</h2>
+    <div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px">CV.CAHAYA ABADI — Manajemen Utang</h3>
+      <p>Aplikasi pencatatan utang usaha dengan dashboard, grafik, pembayaran bertahap, login, dan mode gelap. Memakai HTML, CSS, JavaScript, Supabase, dan Vercel.</p>
+      <a class="btn" href="index.html">Buka Aplikasi</a></div>
+    <div class="card"><h3 style="margin:0 0 6px">SMASTIC V2 — Portal Sekolah</h3>
+      <p>Website portal sekolah yang aku buat untuk belajar. Fitur yang sudah bisa dipakai:</p>
+      <ul class="f"><li>Absensi wajah dan token</li><li>Dashboard per peran</li><li>Setoran tahfidz</li><li>Galeri dengan unggah foto</li><li>Jadwal pelajaran</li><li>Ekstrakurikuler</li><li>Pengajuan izin online</li><li>SPMB online</li><li>Kalender akademik</li><li>Nilai dan poin kedisiplinan</li><li>Mode gelap dan terang</li><li>Tampilan ramah HP</li></ul></div>
+  </section>
 
-        <!-- FAKTA -->
-        <section class="pf-sec muncul" style="padding:2rem 0 0;max-width:none">
-            <h2><i class="fa fa-id-badge"></i> Fun fact </h2>
-            <div class="pf-grid">
-                <div class="pf-kartu pf-fakta"><i class="fa fa-graduation-cap"></i><b>Sekolah IC</b><small>SMA Sains Tahfizh Islamic Center, Siak</small></div>
-                <div class="pf-kartu pf-fakta"><i class="fa fa-users"></i><b>Kelas dua belas</b><small>XII Al-Biruni nama ig nya: <p>(biru_xii_gency)</p></small></div>
-                <div class="pf-kartu pf-fakta"><i class="fa fa-code"></i><b>Yang aku pelajari</b><small>bikin website/Become a web development</small></div>
-                <div class="pf-kartu pf-fakta"><i class="fa fa-paw"></i><b>My hobby/favorite</b><small>I like a cat and music</small></div>
-                <div class="pf-kartu pf-fakta"><i class="fa brands fa-instagram"></i><b>My instagram</b><small>@jayajisann</small></div>
-                <div class="pf-kartu pf-fakta"><i class="fa brands fa-Discord"></i><b>My Tiktok</b><small>@aj_iik</small></div>
-                <div class="pf-kartu pf-fakta"><i class="fa brands fa-facebook"></i><b>My facebook</b><small>Aji Sanjaya</small></div>
-                <div class="pf-kartu pf-fakta"><i class="fa regular fa-envelope"></i><b>My Gmail</b><small>jayajisann@gmail.com</small></div>
-                <div class="pf-kartu pf-fakta"><i class="fa brands fa-discord"></i><b>My Discord</b><small>asnjaaa (ak4nsa)</small></div>
-            </div>
-        </section>
+  <section class="rv"><h2>🛣️ Perjalanan Belajarku</h2><div class="tl">
+    <div><b>Penasaran</b><p>Ingin tahu bagaimana website bekerja.</p></div>
+    <div><b>Mulai mencoba</b><p>Belajar menyusun teks, gambar, dan warna dengan HTML dan CSS.</p></div>
+    <div><b>Membuat SMASTIC V2</b><p>Membangun portal sekolah dengan JavaScript, dibantu AI.</p></div>
+    <div><b>Go online</b><p>Memasang aplikasi ke internet dengan Supabase dan Vercel.</p></div></div></section>
 
-        <!-- BELAJAR -->
-        <section class="pf-sec muncul" style="padding:2rem 0 0;max-width:none">
-            <h2><i class="fa fa-laptop"></i> What i'm studying</h2>
-            <div class="pf-kartu">
-                <span class="pf-chip">HTML</span><span class="pf-chip">CSS</span><span class="pf-chip">JavaScript</span>
-                <span class="pf-chip">Desain tampilan</span><span class="pf-chip">Belajar bareng AI</span><span class="pf-chip">Deploy website</span>
-                <p style="margin:.9rem 0 0;font-size:.9rem">Masih terus belajar, jadi daftar ini akan bertambah seiring waktu.</p>
-            </div>
-        </section>
+  <section class="rv"><h2>🎵 My favourite music</h2><div class="card">
+    <p>Ini juga dari keisenganku. Aku tambahkan musik dan latar kucing biar websiteku terlihat beda. Because i like cat... miaww! 🐱</p>
+    <div class="pl">
+      <button class="s" id="prev" aria-label="Lagu sebelumnya">⏮</button>
+      <button id="play" aria-label="Putar musik">▶</button>
+      <button class="s" id="next" aria-label="Lagu berikutnya">⏭</button>
+      <div class="tr"><b id="title"></b><div class="bar"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="100" value="0" step="0.1" aria-label="Posisi lagu"><span id="dur">0:00</span></div><small id="info" style="color:var(--mut)"></small></div>
+    </div>
+    <p style="margin:12px 0 0"><a id="yt" target="_blank" rel="noopener" href="#">Dengarkan di YouTube</a></p>
+    <audio id="au" preload="none"></audio></div></section>
 
-        <!-- PROYEK -->
-        <section class="pf-sec muncul" id="proyek" style="padding:2rem 0 0;max-width:none">
-            <h2><i class="fa fa-rocket"></i> Proyek</h2>
-            <div class="pf-kartu">
-                <h3>SMASTIC V2 — Portal Sekolah</h3>
-                <p>Website portal sekolah yang aku buat untuk belajar. Fitur yang sudah ada dan bisa di pake:</p>
-                <ul class="pf-daftar">
-                    <li>Absensi wajah dan token</li><li>Dashboard per peran</li><li>Setoran tahfidz</li><li>Galeri dengan unggah foto</li>
-                    <li>Jadwal pelajaran</li><li>Ekstrakurikuler</li><li>Pengajuan izin online</li><li>SPMB online</li>
-                    <li>Kalender akademik</li><li>Nilai dan poin kedisiplinan</li><li>Mode gelap dan terang</li><li>Tampilan ramah HP</li>
-                </ul>
-                <a class="btn btn-kecil" href="../index.html" style="margin-top:1rem"><i class="fa fa-external-link"></i> Buka Website</a>
-            </div>
-        </section>
+  <section class="rv" id="kontak"><h2>✉️ Kontak</h2><div class="card"><p>Mau menyapa atau memberi saran? Hubungi lewat akun di bagian Fun fact di atas.</p>
+    <a class="btn" href="mailto:jayajisann@gmail.com">Kirim Email</a></div></section>
 
-        <!-- PERJALANAN -->
-        <section class="pf-sec muncul" style="padding:2rem 0 0;max-width:none">
-            <h2><i class="fa fa-road"></i> Perjalanan Belajarku</h2>
-            <div class="pf-garis">
-                <div class="pf-langkah"><b>Penasaran</b><p>Ingin tahu bagaimana website bekerja.</p></div>
-                <div class="pf-langkah"><b>Mulai mencoba</b><p>Belajar menyusun teks, gambar, dan warna dengan HTML dan CSS.</p></div>
-                <div class="pf-langkah"><b>Membuat SMASTIC V2</b><p>Membangun portal sekolah dengan JavaScript, dibantu AI.</p></div>
-                <div class="pf-langkah"><b>Berikutnya: online</b><p>Memasang website ke internet agar bisa dilihat semua orang.</p></div>
-            </div>
-        </section>
+  <footer>Dibuat dengan niat dan coba-coba — © 2026. Makasih sudah datang ke website ini. 💚</footer>
+</main>
+<button class="vbtn" id="vbtn">🎞 Latar kucing: hidup</button>
 
-        <!-- MUSIK -->
-        <section class="pf-sec muncul" style="padding:2rem 0 0;max-width:none">
-            <h2><i class="fa fa-music"></i> My favourite music</h2>
-            <div class="pf-kartu">
-                <p>Ini juga dari keisenganku. Aku tambahkan musik dan latar kucing biar website SMASTIC V2 buatanku bersama Claude AI terlihat beda. because i like cat... miaww! 🐱</p>
-                <div class="pf-musik">
-                    <button class="pf-play" id="pfPlay" aria-label="Putar musik"><i class="fa fa-play"></i></button>
-                    <div class="pf-trek"><b>Pamungkas — To The Bone</b>
-                        <div class="pf-bar"><span id="pfWaktu">0:00</span><input type="range" id="pfSeek" min="0" max="100" value="0" step="0.1" aria-label="Posisi lagu"><span id="pfDurasi">0:00</span></div>
-                        <small id="pfMusikInfo" style="color:#B9C9C0"></small></div>
-                    
-                    <div class="pf-musik">
-                    <button class="pf-play" id="pfPlay" aria-label="Putar musik"><i class="fa fa-play"></i></button>
-                    <div class="pf-trek"><b>Rihanna - Kiss It Better (Explicit)</b>
-                        <div class="pf-bar"><span id="pfWaktu">0:00</span><input type="range" id="pfSeek" min="0" max="100" value="0" step="0.1" aria-label="Posisi lagu"><span id="pfDurasi">0:00</span></div>
-                        <small id="pfMusikInfo" style="color:#B9C9C0"></small></div>
-                        <audio id="pfaudio" preload="none" src="../item/Rihanna - Kiss It Better (Explicit).mp3"></audio>
-
-                </div>
-                <audio id="pfAudio" preload="none" src="../item/To the Bone - Pamungkas - US-UK.mp3"></audio>
-                
-                    <div class="pf-kartu"><a class="btn btn-kecil" href="https://youtu.be/oIYWenB637c?si=6ntVnRdFqq4n6Qic" class="link-item">Pamungkas — To The Bone</a></div>
-                        <div class="pf-kartu"><a class="btn btn-kecil" href="https://youtu.be/49lY0HqqUVc?si=Ea1NxPKWJgaTE-UX" class="link-item">Rihanna - Kiss It Better (Explicit)</a></div>
-                        
-            </div>
-
-            </div>
-        </section>
-
-        <!-- KONTAK -->
-        <section class="pf-sec muncul" style="padding:2rem 0 0;max-width:none">
-            <h2><i class="fa fa-paper-plane"></i> Kontak</h2>
-            <div class="pf-kartu">
-                <p>Mau menyapa atau memberi saran? Silakan kirim lewat halaman Kontak &amp; Saran di website sekolah.</p>
-                <a class="btn btn-kecil" href="pesan.html"><i class="fa fa-envelope-o"></i> Kirim Pesan</a>
-                <a class="btn btn-kecil btn-garis" href="komentar.html"><i class=""></i> Kolom komentar</a>
-                <!-- SESUAIKAN: tambahkan akun sosial media Anda di sini bila ingin, contoh:
-                <a class="btn btn-kecil btn-biru" href="https://instagram.com/akunmu" target="_blank" rel="noopener"><i class="fa fa-instagram"></i> Instagram</a> -->
-            </div>
-        </section>
-
-        <p style="text-align:center;margin:2.5rem 0 .5rem;font-size:.88rem;color:#8FA399">Dibuat dengan niat dan coba-coba — © 2026. Makasih sudah datang ke website ini. 💚</p>
-    </main>
-
-    <button class="pf-videobtn" id="pfVideoBtn" aria-label="Hidupkan atau matikan latar kucing"><i class="fa fa-film"></i> <span id="pfVideoTeks">Latar kucing: hidup</span></button>
-
-    <footer id="footer"></footer>
-    <script src="../script.js"></script>
-    <script>
-    (function () {
-        /* ---------- Kata berganti ---------- */
-        const kata = ['Siswa XII Al-Biruni', 'Pelajar yang penasaran sama coding', 'Pecinta kucing 🐱', 'Developer yg bikin web ini', 'kata kata untuk kelenn', 'bacoo nii', 'People come and go', 'But allah never go', 'sikik aaa...'];
-        const el = document.getElementById('pfPeran');
-        let i = 0, c = 0, hapus = false;
-        (function ketik() {
-            const t = kata[i];
-            c += hapus ? -1 : 1;
-            el.textContent = t.slice(0, c);
-            if (!hapus && c === t.length) { hapus = true; return setTimeout(ketik, 1600); }
-            if (hapus && c === 0) { hapus = false; i = (i + 1) % kata.length; }
-            setTimeout(ketik, hapus ? 35 : 90);
-        })();
-
-        /* ---------- Latar video (hidup / mati) ---------- */
-        const vid = document.getElementById('pfVideo'), vbtn = document.getElementById('pfVideoBtn'), vteks = document.getElementById('pfVideoTeks');
-        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let simpanan = null; try { simpanan = localStorage.getItem('pfVideo'); } catch (e) {}
-        let hidup = simpanan ? simpanan === 'hidup' : !reduce;
-        function aturVideo() {
-            document.body.classList.toggle('pf-video-mati', !hidup);
-            vteks.textContent = 'Latar kucing: ' + (hidup ? 'hidup' : 'mati');
-            if (hidup) { const p = vid.play(); if (p && p.catch) p.catch(() => {}); } else vid.pause();
-        }
-        vbtn.onclick = () => { hidup = !hidup; try { localStorage.setItem('pfVideo', hidup ? 'hidup' : 'mati'); } catch (e) {} aturVideo(); };
-        vid.addEventListener('error', () => { vid.style.display = 'none'; }, true);
-        aturVideo();
-
-        /* ---------- Pemutar musik ---------- */
-        const au = document.getElementById('pfAudio'), play = document.getElementById('pfPlay'), seek = document.getElementById('pfSeek');
-        const waktu = document.getElementById('pfWaktu'), dur = document.getElementById('pfDurasi'), info = document.getElementById('pfMusikInfo');
-        const fmt = s => isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00';
-        play.onclick = () => {
-            if (au.paused) { const p = au.play(); if (p && p.catch) p.catch(() => { info.textContent = 'Musik tidak bisa diputar. Pastikan file item/musik.mp3 ada.'; }); }
-            else au.pause();
-        };
-        au.addEventListener('play', () => { play.innerHTML = '<i class="fa fa-pause"></i>'; });
-        au.addEventListener('pause', () => { play.innerHTML = '<i class="fa fa-play"></i>'; });
-        au.addEventListener('ended', () => { play.innerHTML = '<i class="fa fa-play"></i>'; seek.value = 0; });
-        au.addEventListener('loadedmetadata', () => { dur.textContent = fmt(au.duration); });
-        au.addEventListener('timeupdate', () => { waktu.textContent = fmt(au.currentTime); if (au.duration) seek.value = au.currentTime / au.duration * 100; });
-        au.addEventListener('error', () => { info.textContent = 'File musik belum ditemukan (item/musik.mp3).'; });
-        seek.oninput = () => { if (au.duration) au.currentTime = seek.value / 100 * au.duration; };
-    })();
-    </script>
+<script>
+const $=id=>document.getElementById(id);
+/* Loading */
+const done=()=>$("load").classList.add("off");
+addEventListener("load",()=>setTimeout(done,350));setTimeout(done,3000);
+/* Fun fact */
+[["🎓","Sekolah IC","SMA Sains Tahfizh Islamic Center, Siak"],["👥","Kelas dua belas","XII Al-Biruni · IG: biru_xii_gency"],["💻","Yang aku pelajari","Bikin website / web development"],["🐾","Hobi / favorit","I like a cat and music"],["📸","Instagram","@jayajisann"],["🎬","TikTok","@aj_iik"],["📘","Facebook","Aji Sanjaya"],["✉️","Gmail","jayajisann@gmail.com"],["💬","Discord","asnjaaa (ak4nsa)"]]
+ .forEach(([i,t,s])=>$("facts").insertAdjacentHTML("beforeend",`<div class="card fact"><span>${i}</span><div><b>${t}</b><small>${s}</small></div></div>`));
+/* Kata berganti */
+const kata=["Siswa XII Al-Biruni","Pelajar yang penasaran sama coding","Pecinta kucing 🐱","Developer yg bikin web ini","People come and go","But allah never go"];
+let i=0,c=0,del=false;(function ketik(){const t=kata[i];c+=del?-1:1;$("role").textContent=t.slice(0,c);
+ if(!del&&c===t.length){del=true;return setTimeout(ketik,1600)}if(del&&c===0){del=false;i=(i+1)%kata.length}setTimeout(ketik,del?35:90)})();
+/* Animasi muncul saat scroll */
+const io=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target)}}),{threshold:.1});
+document.querySelectorAll(".rv").forEach(s=>io.observe(s));
+/* Latar video */
+const v=$("vid");let on=true;try{on=localStorage.getItem("pfVideo")!=="mati"&&!matchMedia("(prefers-reduced-motion: reduce)").matches}catch{}
+function setVid(){document.body.classList.toggle("novid",!on);$("vbtn").textContent="🎞 Latar kucing: "+(on?"hidup":"mati");on?v.play().catch(()=>{}):v.pause()}
+$("vbtn").onclick=()=>{on=!on;try{localStorage.setItem("pfVideo",on?"hidup":"mati")}catch{}setVid()};
+v.addEventListener("error",()=>v.style.display="none",true);setVid();
+/* Pemutar musik */
+const T=[{t:"Pamungkas — To The Bone",f:"To the Bone - Pamungkas - US-UK.mp3",y:"https://youtu.be/oIYWenB637c"},{t:"Rihanna — Kiss It Better (Explicit)",f:"Rihanna - Kiss It Better (Explicit).mp3",y:"https://youtu.be/49lY0HqqUVc"}];
+const au=$("au");let k=0;const fmt=s=>isFinite(s)?Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0"):"0:00";
+function load(n,play){k=(n+T.length)%T.length;au.src="item/"+encodeURI(T[k].f);$("title").textContent=T[k].t;$("yt").href=T[k].y;$("info").textContent="";$("seek").value=0;$("cur").textContent="0:00";$("dur").textContent="0:00";if(play)au.play().catch(()=>{})}
+$("play").onclick=()=>au.paused?au.play().catch(()=>{}):au.pause();
+$("prev").onclick=()=>load(k-1,true);$("next").onclick=()=>load(k+1,true);
+au.onplay=()=>$("play").textContent="⏸";au.onpause=()=>$("play").textContent="▶";au.onended=()=>load(k+1,true);
+au.onloadedmetadata=()=>$("dur").textContent=fmt(au.duration);
+au.ontimeupdate=()=>{$("cur").textContent=fmt(au.currentTime);if(au.duration)$("seek").value=au.currentTime/au.duration*100};
+au.onerror=()=>$("info").textContent="File musik belum ditemukan di folder item/.";
+$("seek").oninput=e=>{if(au.duration)au.currentTime=e.target.value/100*au.duration};
+load(0,false);
+</script>
 </body>
 </html>
