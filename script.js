@@ -1,7 +1,10 @@
+const _be = document.getElementById("bootErr"); if (_be) _be.remove();
 const SUPABASE_URL = "https://gxmwrbpxiggdnlfmoees.supabase.co/rest/v1";
 const SUPABASE_KEY = "sb_publishable_eInwpZeqnoop62PwWI0zZw_YcwhIKy_";
 const OLD_KEY = "catatan_hutang_v1"; // data lama di localStorage (untuk migrasi)
 let debts = [];
+let storeReady = true;
+function setBanner(t) { const b = document.getElementById("banner"); if (b) { b.textContent = t; b.hidden = !t; } }
 let pending = 0;
 function track(p) {
   pending++;
@@ -20,9 +23,9 @@ const fmtDate = (d) => (d ? new Date(d + "T00:00:00").toLocaleDateString("id-ID"
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /* ---------- Supabase ---------- */
-async function api(path = "", opts = {}) {
+async function api(path = "", opts = {}, table = "debts") {
   const token = await getToken();
-  const res = await fetch(`${SUPABASE_URL}/debts${path}`, {
+  const res = await fetch(`${SUPABASE_URL}/${table}${path}`, {
     ...opts,
     headers: {
       apikey: SUPABASE_KEY,
@@ -254,6 +257,7 @@ const P = {
   check: "M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4L12 14l-3-3", clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
   users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
   chart: "M3 3v18h18M7 15l4-4 3 3 5-6",
+  cart: "M3 4h2l2.4 11h10.2l2-8H6.2M9 20h.01M17 20h.01", box: "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
   user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
 };
 function fillIcons() {
@@ -319,7 +323,7 @@ function renderPayments() {
     : empty("card", "Belum ada pembayaran", "Riwayat pembayaran dari semua pelanggan tampil di sini.");
 }
 
-function render() { renderDashboard(); renderList(); renderPayments(); fillIcons(); }
+function render() { renderDashboard(); renderList(); renderPayments(); renderStore(); renderProducts(); renderKasir(); fillIcons(); }
 
 function cardHTML(d) {
   return `<button class="row" onclick="openDetail('${d.id}')">
@@ -421,7 +425,7 @@ $("exportBtn").onclick = () => {
 };
 
 /* ---------- Navigasi halaman ---------- */
-const TITLES = { dashboard: "Dashboard", tambah: "Tambah Utang", daftar: "Daftar Utang", pembayaran: "Riwayat Pembayaran", pengaturan: "Pengaturan" };
+const TITLES = { dashboard: "Dashboard", kasir: "Kasir", produk: "Produk", tambah: "Tambah Utang", daftar: "Daftar Utang", pembayaran: "Riwayat Pembayaran", pengaturan: "Pengaturan" };
 function route() {
   const v = TITLES[location.hash.slice(1)] ? location.hash.slice(1) : "dashboard";
   document.querySelectorAll(".view").forEach((s) => (s.hidden = s.id !== "v-" + v));
@@ -451,6 +455,8 @@ async function loadData() {
   ["chart", "dueSoon", "overdue", "activity"].forEach((id) => ($(id).innerHTML = '<div class="skel" style="height:80px"></div>'));
   try {
     debts = (await fetchDebts()).map(normalize);
+    try { [products, sales] = await Promise.all([DB.products.list(), DB.sales.list()]); storeReady = true; }
+    catch (e) { console.warn(e); storeReady = false; } // data utang tetap tampil walau tabel toko belum dibuat
     // Migrasi sekali jalan dari localStorage versi lama
     const old = JSON.parse(localStorage.getItem(OLD_KEY) || "[]");
     if (!debts.length && old.length && confirm(`Ada ${old.length} catatan lama di browser ini. Pindahkan ke Supabase?`)) {
@@ -460,9 +466,11 @@ async function loadData() {
       toast("Data lama berhasil dipindahkan");
     }
     render();
+    setBanner(storeReady ? "" : "Fitur toko (Produk dan Kasir) belum aktif di database. Jalankan migrasi-toko.sql di Supabase SQL Editor, lalu muat ulang. Fitur utang tetap bisa dipakai.");
   } catch (err) {
     console.error(err);
-    $("list").innerHTML = '<div class="empty">Tidak bisa terhubung ke Supabase. Pastikan tabel sudah dibuat dengan menjalankan setup.sql, lalu muat ulang halaman.</div>';
+    render();
+    setBanner("Tidak bisa memuat data dari Supabase. Periksa koneksi internet, atau pastikan setup.sql dan migrasi-toko.sql sudah dijalankan, lalu muat ulang halaman.");
   } finally { hideSplash(); }
 }
 
@@ -505,6 +513,117 @@ const doLogout = async () => {
 };
 $("logoutBtn").onclick = $("logoutBtn2").onclick = doLogout;
 
+/* ---------- Toko: produk, kasir, penjualan ---------- */
+let products = [], sales = [], cart = [], payMethod = "tunai";
+const store = (t) => ({
+  list: () => api("?select=*&order=created_at.desc", {}, t),
+  put: (r) => api("", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(r) }, t),
+  del: (id) => api(`?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, t),
+  patch: (id, b) => api(`?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(b) }, t),
+});
+const DB = { products: store("products"), sales: store("sales"), staff: store("staff") };
+const low = (p) => p.stock <= p.min_stock;
+const stockBadge = (p) => (p.stock <= 0 ? '<span class="badge bad">Habis</span>' : low(p) ? '<span class="badge warn">Menipis</span>' : '<span class="badge ok">Aman</span>');
+
+function renderStore() {
+  const ts = sales.filter((x) => x.date === today());
+  $("todaySales").innerHTML = ts.length
+    ? `<div class="act p"><span><b>${ts.length} transaksi</b><small>Hari ini</small></span><strong>${rupiah(ts.reduce((a, x) => a + Number(x.total), 0))}</strong></div>`
+      + ts.slice(0, 4).map((x) => `<div class="act"><span><b>${esc(x.customer || "Tunai")}</b><small>${x.method === "utang" ? "Utang" : "Tunai"}</small></span><strong>${rupiah(x.total)}</strong></div>`).join("")
+    : empty("cart", "Belum ada penjualan", "Penjualan dari menu Kasir tampil di sini.");
+  const ls = products.filter(low);
+  $("lowStock").innerHTML = ls.length
+    ? ls.map((p) => `<button class="mini" onclick="openProd('${p.id}')"><span><b>${esc(p.name)}</b><small>Minimum ${p.min_stock} ${esc(p.unit)}</small></span><strong>Sisa ${p.stock}</strong></button>`).join("")
+    : empty("check", "Stok aman", "Tidak ada produk yang menipis.");
+}
+
+function renderProducts() {
+  const q = $("prSearch").value.trim().toLowerCase(), r = products.filter((p) => p.name.toLowerCase().includes(q));
+  $("prList").innerHTML = r.length
+    ? r.map((p) => `<button class="row" onclick="openProd('${p.id}')"><span class="avatar">${esc(p.name.charAt(0).toUpperCase())}</span><span class="rmain"><b>${esc(p.name)}</b><small>${rupiah(p.price)} · Stok ${p.stock} ${esc(p.unit)}</small></span><span class="rside">${stockBadge(p)}</span></button>`).join("")
+    : empty("box", products.length ? "Tidak ada yang cocok" : "Belum ada produk", "Tekan + Produk untuk menambah.");
+}
+
+function openProd(id) {
+  const p = products.find((x) => x.id === id) || { name: "", price: "", cost: "", stock: "", min_stock: 5, unit: "pcs" };
+  $("detailBody").innerHTML = `<form id="prForm" class="accform"><h3>${id ? "Ubah" : "Tambah"} produk</h3>
+    <label>Nama produk<input id="pfN" value="${esc(p.name)}" required></label>
+    <div class="two"><label>Harga jual<input id="pfP" type="number" inputmode="numeric" min="0" value="${p.price}"></label><label>Harga modal<input id="pfC" type="number" inputmode="numeric" min="0" value="${p.cost}"></label>
+    <label>Stok<input id="pfS" type="number" inputmode="decimal" min="0" value="${p.stock}"></label><label>Stok minimum<input id="pfM" type="number" min="0" value="${p.min_stock}"></label></div>
+    <label>Satuan<input id="pfU" value="${esc(p.unit)}"></label>
+    <div class="dact"><button type="button" class="btn ghost" onclick="$('detailDialog').close()">Batal</button>${id ? `<button type="button" class="btn danger" onclick="delProd('${id}')">Hapus</button>` : ""}<button class="btn primary" type="submit">Simpan</button></div></form>`;
+  $("prForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const r = { id: id || uid(), name: $("pfN").value.trim(), price: +$("pfP").value || 0, cost: +$("pfC").value || 0, stock: +$("pfS").value || 0, min_stock: +$("pfM").value || 0, unit: $("pfU").value.trim() || "pcs" };
+    try { await DB.products.put(r); } catch { return toast("Gagal menyimpan produk"); }
+    const i = products.findIndex((x) => x.id === r.id);
+    if (i < 0) products.unshift(r); else products[i] = { ...products[i], ...r };
+    $("detailDialog").close(); render(); toast("Produk disimpan");
+  };
+  if (!$("detailDialog").open) $("detailDialog").showModal();
+}
+async function delProd(id) {
+  if (!confirm("Hapus produk ini?")) return;
+  try { await DB.products.del(id); } catch { return toast("Gagal menghapus"); }
+  products = products.filter((x) => x.id !== id);
+  $("detailDialog").close(); render(); toast("Produk dihapus");
+}
+
+function renderKasir() {
+  const q = $("pSearch").value.trim().toLowerCase(), r = products.filter((p) => p.name.toLowerCase().includes(q));
+  $("pGrid").innerHTML = r.length
+    ? r.map((p) => `<button type="button" class="pbtn" ${p.stock <= 0 ? "disabled" : ""} onclick="addCart('${p.id}')"><b>${esc(p.name)}</b><small>${rupiah(p.price)}</small><small>Stok ${p.stock}</small></button>`).join("")
+    : empty("box", "Belum ada produk", "Tambahkan produk di menu Produk.");
+  $("cart").innerHTML = cart.length
+    ? cart.map((c, i) => `<div class="irow"><span><b>${esc(c.name)}</b><small>${rupiah(c.price)} × ${c.qty} = ${rupiah(c.price * c.qty)}</small></span><span class="qty"><button type="button" onclick="cartQty(${i},-1)" aria-label="Kurangi">−</button><b>${c.qty}</b><button type="button" onclick="cartQty(${i},1)" aria-label="Tambah">+</button></span></div>`).join("")
+    : empty("cart", "Keranjang kosong", "Ketuk produk di atas untuk menambahkan.");
+  $("cTotal").textContent = rupiah(cart.reduce((a, c) => a + c.price * c.qty, 0));
+  $("saleList").innerHTML = sales.length
+    ? sales.slice(0, 8).map((x) => `<div class="act p"><span><b>${esc(x.customer || "Tunai")}</b><small>${fmtDate(x.date)} · ${x.method === "utang" ? "Utang" : "Tunai"}</small></span><strong>${rupiah(x.total)}</strong></div>`).join("")
+    : empty("list", "Belum ada penjualan", "Riwayat penjualan tampil di sini.");
+}
+function addCart(id) {
+  const p = products.find((x) => x.id === id), c = cart.find((x) => x.pid === id);
+  if ((c ? c.qty : 0) + 1 > p.stock) return toast("Stok tidak cukup");
+  if (c) c.qty++; else cart.push({ pid: id, name: p.name, price: p.price, qty: 1 });
+  renderKasir();
+}
+function cartQty(i, d) {
+  const c = cart[i], p = products.find((x) => x.id === c.pid), n = c.qty + d;
+  if (n <= 0) cart.splice(i, 1); else if (n > p.stock) return toast("Stok tidak cukup"); else c.qty = n;
+  renderKasir();
+}
+$("pSearch").oninput = renderKasir;
+$("prSearch").oninput = renderProducts;
+$("prAdd").onclick = () => openProd();
+$("payM").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  payMethod = b.dataset.m;
+  [...$("payM").children].forEach((x) => x.classList.toggle("on", x === b));
+};
+$("cDone").onclick = async () => {
+  if (!cart.length) return toast("Keranjang masih kosong");
+  const cust = $("cCust").value.trim();
+  if (payMethod === "utang" && !cust) return toast("Isi nama pelanggan untuk penjualan utang");
+  const items = cart.map(({ name, qty, price }) => ({ name, qty, price }));
+  const sale = { id: uid(), date: today(), customer: cust, method: payMethod, items, total: items.reduce((a, i) => a + i.qty * i.price, 0), debt_id: null };
+  try {
+    if (payMethod === "utang") {
+      const d = { id: uid(), name: cust, phone: "", date: today(), due: "", note: "Penjualan kasir", items, payments: [] };
+      await upsertDebt(d); sale.debt_id = d.id; debts.unshift(d);
+    }
+    await DB.sales.put(sale);
+    for (const c of cart) {
+      const p = products.find((x) => x.id === c.pid);
+      await DB.products.patch(p.id, { stock: p.stock - c.qty });
+      p.stock -= c.qty;
+    }
+  } catch (err) { console.error(err); return toast("Gagal menyelesaikan penjualan"); }
+  sales.unshift(sale); cart = []; $("cCust").value = "";
+  render(); toast("Penjualan tercatat");
+};
+
 /* ---------- Tambah akun ---------- */
 $("accForm").onsubmit = async (e) => {
   e.preventDefault();
@@ -512,6 +631,9 @@ $("accForm").onsubmit = async (e) => {
   btn.disabled = true;
   try {
     const d = await createAccount($("accUser").value, $("accPass").value);
+    const newId = d.user ? d.user.id : d.id;
+    if (!newId) throw new Error("ID akun baru tidak diterima");
+    await DB.staff.put({ user_id: newId, name: $("accUser").value.trim() }); // beri akses ke data toko
     toast(d.access_token || (d.user && d.user.confirmed_at) ? "Akun berhasil dibuat" : "Akun dibuat, tetapi perlu konfirmasi email. Matikan Confirm email di Supabase.");
     $("accForm").reset();
   } catch (err) {
