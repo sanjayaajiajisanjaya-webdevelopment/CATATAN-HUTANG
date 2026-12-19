@@ -2,6 +2,14 @@ const SUPABASE_URL = "https://gxmwrbpxiggdnlfmoees.supabase.co/rest/v1";
 const SUPABASE_KEY = "sb_publishable_eInwpZeqnoop62PwWI0zZw_YcwhIKy_";
 const OLD_KEY = "catatan_hutang_v1"; // data lama di localStorage (untuk migrasi)
 let debts = [];
+let pending = 0;
+function track(p) {
+  pending++;
+  document.body.classList.add("busy");
+  return p.finally(() => { if (!--pending) document.body.classList.remove("busy"); });
+}
+const _fetch = window.fetch.bind(window);
+window.fetch = (...a) => track(_fetch(...a));
 
 const $ = (id) => document.getElementById(id);
 const rupiah = (n) => "Rp " + Math.round(n).toLocaleString("id-ID");
@@ -33,11 +41,36 @@ async function api(path = "", opts = {}) {
 // Nama pengguna diubah menjadi alamat email internal. Pengguna cukup mengetik nama pengguna.
 // Ganti domain ini jika dashboard Supabase menolaknya saat membuat akun.
 const USER_DOMAIN = "hutang.app";
-function toLoginEmail(input) {
-  const v = input.trim().toLowerCase();
-  if (v.includes("@")) return v; // email lengkap tetap diterima
-  const name = v.replace(/\s+/g, ".").replace(/[^a-z0-9._-]/g, "");
-  return name ? `${name}@${USER_DOMAIN}` : "";
+const hex = (str) => [...new TextEncoder().encode(str)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const normUser = (u) => u.trim().normalize("NFKC").toLowerCase();
+function userEmails(input) {
+  const v = normUser(input);
+  if (!v) return [];
+  if (v.includes("@")) return [v];
+  const simple = /^[a-z0-9._-]+$/.test(v) ? v : "u-" + hex(v);
+  const legacy = v.replace(/\s+/g, ".").replace(/[^a-z0-9._-]/g, "");
+  return [...new Set([simple, legacy].filter((n) => n && n.length <= 64))].map((n) => `${n}@${USER_DOMAIN}`);
+}
+// Kata sandi diolah menjadi 64 karakter agar kata sandi sependek apa pun diterima Supabase
+async function hashPw(user, pass) {
+  if (!(window.crypto && crypto.subtle)) return pass;
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`cahaya-abadi:${normUser(user)}:${pass}`));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+async function loginWith(user, pass) {
+  const emails = userEmails(user);
+  if (!emails.length) throw new Error("Isi nama pengguna");
+  const pws = [...new Set([await hashPw(user, pass), pass])]; // sandi lama (akun awal) tetap diterima
+  let err;
+  for (const email of emails) for (const password of pws) {
+    try { return await authRequest("/token?grant_type=password", { email, password }); } catch (e) { err = e; }
+  }
+  throw err;
+}
+async function createAccount(user, pass) {
+  const email = userEmails(user)[0];
+  if (!email) throw new Error("Nama pengguna terlalu panjang atau kosong");
+  return authRequest("/signup", { email, password: await hashPw(user, pass) });
 }
 
 const AUTH_URL = SUPABASE_URL.replace("/rest/v1", "/auth/v1");
@@ -121,82 +154,89 @@ const sisa = (d) => Math.max(0, total(d) - paid(d));
 const isLunas = (d) => sisa(d) === 0;
 const isTelat = (d) => !isLunas(d) && d.due && d.due < today();
 
-/* ---------- Form barang ---------- */
-function addItemRow(item = { name: "", qty: 1, price: "" }) {
-  const row = document.createElement("div");
-  row.className = "item-row";
-  row.innerHTML = `
-    <label>Nama barang<input type="text" class="i-name" value="${esc(item.name)}" placeholder="Contoh: Beras 5 kg" required></label>
-    <label>Jumlah<input type="number" class="i-qty" min="1" value="${item.qty}" required></label>
-    <label>Harga satuan<input type="number" class="i-price" min="0" value="${item.price}" placeholder="0" required></label>
-    <div class="sub-wrap"><label>Subtotal</label><div class="sub">Rp 0</div></div>
-    <button type="button" class="icon-btn" title="Hapus barang" aria-label="Hapus barang">&times;</button>`;
-  row.querySelector("button").onclick = () => {
-    if ($("items").children.length > 1) { row.remove(); updateFormTotal(); }
-    else toast("Minimal satu barang");
-  };
-  row.addEventListener("input", updateFormTotal);
-  $("items").appendChild(row);
-  updateFormTotal();
+/* ---------- Form bertahap ---------- */
+let formItems = [], step = 1;
+const STEPS = 4;
+function goStep(n) {
+  step = n;
+  document.querySelectorAll(".step").forEach((el) => (el.hidden = +el.dataset.s !== n));
+  $("sfill").style.width = (n / STEPS) * 100 + "%";
+  document.querySelectorAll(".slabels span").forEach((el, i) => el.classList.toggle("on", i < n));
+  $("wBack").hidden = n === 1;
+  $("wNext").textContent = n === STEPS ? "Simpan Utang" : "Lanjut";
+  if (n === STEPS) renderReview();
+  const f = document.querySelector(`.step[data-s="${n}"] input`);
+  if (f && matchMedia("(min-width: 861px)").matches) f.focus();
 }
-
-function readItems() {
-  return [...$("items").children].map((r) => ({
-    name: r.querySelector(".i-name").value.trim(),
-    qty: Number(r.querySelector(".i-qty").value) || 0,
-    price: Number(r.querySelector(".i-price").value) || 0,
-  }));
+function renderItems() {
+  $("itemList").innerHTML = formItems.map((i, k) =>
+    `<div class="irow"><span><b>${esc(i.name)}</b><small>${i.qty} × ${rupiah(i.price)} = ${rupiah(i.qty * i.price)}</small></span><button type="button" aria-label="Hapus barang" onclick="formItems.splice(${k},1);renderItems()">&times;</button></div>`).join("");
 }
-
-function updateFormTotal() {
-  let sum = 0, qty = 0;
-  [...$("items").children].forEach((r) => {
-    const sub = (Number(r.querySelector(".i-qty").value) || 0) * (Number(r.querySelector(".i-price").value) || 0);
-    r.querySelector(".sub").textContent = rupiah(sub);
-    sum += sub;
-    qty += Number(r.querySelector(".i-qty").value) || 0;
-  });
-  $("formCount").textContent = qty + " item";
-  $("formTotal").textContent = rupiah(sum);
+function addFormItem() {
+  const name = $("iName").value.trim(), qty = Number($("iQty").value) || 0, price = Number($("iPrice").value) || 0;
+  if (!name) return false;
+  if (qty < 1) { toast("Jumlah minimal 1"); return false; }
+  formItems.push({ name, qty, price });
+  $("iName").value = ""; $("iQty").value = 1; $("iPrice").value = "";
+  renderItems(); $("iName").focus();
+  return true;
 }
-
+const formTotal = () => formItems.reduce((s, i) => s + i.qty * i.price, 0);
+function renderReview() {
+  $("review").innerHTML = `<div><span>Pelanggan</span><b>${esc($("name").value.trim())}</b></div>
+    ${$("phone").value ? `<div><span>No. HP</span><b>${esc($("phone").value)}</b></div>` : ""}
+    <div><span>Tanggal</span><b>${fmtDate($("date").value)}</b></div><div><span>Jatuh tempo</span><b>${fmtDate($("due").value)}</b></div>
+    ${formItems.map((i) => `<div><span>${esc(i.name)} ×${i.qty}</span><b>${rupiah(i.qty * i.price)}</b></div>`).join("")}
+    <div class="tot"><span>Total utang</span><b>${rupiah(formTotal())}</b></div>`;
+}
+function validStep(n) {
+  if (n === 1 && !$("name").value.trim()) { toast("Isi nama pelanggan dulu"); $("name").focus(); return false; }
+  if (n === 2 && !$("date").value) { toast("Pilih tanggal transaksi"); return false; }
+  if (n === 3) {
+    if ($("iName").value.trim()) addFormItem();
+    if (!formItems.length) { toast("Tambahkan minimal satu barang"); return false; }
+  }
+  return true;
+}
 function resetForm() {
   $("debtForm").reset();
   $("editId").value = "";
-  $("items").innerHTML = "";
+  formItems = [];
   $("date").value = today();
-  addItemRow();
+  $("iQty").value = 1;
+  renderItems();
   $("formTitle").textContent = "Tambah hutang baru";
   $("cancelEdit").hidden = true;
+  goStep(1);
 }
-
-$("addItem").onclick = () => addItemRow();
-$("cancelEdit").onclick = resetForm;
+$("addItem").onclick = addFormItem;
+$("wBack").onclick = () => goStep(step - 1);
+$("cancelEdit").onclick = () => { resetForm(); location.hash = "#daftar"; };
+$("dueChips").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const x = new Date(($("date").value || today()) + "T00:00:00");
+  x.setDate(x.getDate() + Number(b.dataset.d));
+  $("due").value = ymd(x);
+};
+$("statusChips").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  $("filter").value = b.dataset.f;
+  [...$("statusChips").children].forEach((x) => x.classList.toggle("on", x === b));
+  renderList();
+};
 
 $("debtForm").onsubmit = async (e) => {
   e.preventDefault();
-  const items = readItems().filter((i) => i.name);
-  if (!items.length) return toast("Isi minimal satu barang");
-
+  if (!validStep(step)) return;
+  if (step < STEPS) return goStep(step + 1);
   const id = $("editId").value;
-  const data = {
-    name: $("name").value.trim(),
-    phone: $("phone").value.trim(),
-    date: $("date").value,
-    due: $("due").value,
-    note: $("note").value.trim(),
-    items,
-  };
+  const data = { name: $("name").value.trim(), phone: $("phone").value.trim(), date: $("date").value, due: $("due").value, note: $("note").value.trim(), items: formItems.map((i) => ({ ...i })) };
   const existing = id && debts.find((d) => d.id === id);
   const debt = existing ? { ...existing, ...data } : { id: uid(), payments: [], ...data };
-  try {
-    await upsertDebt(debt);
-  } catch (err) {
-    console.error(err);
-    return toast("Gagal menyimpan ke Supabase");
-  }
-  if (existing) debts[debts.indexOf(existing)] = debt;
-  else debts.unshift(debt);
+  try { await upsertDebt(debt); } catch (err) { console.error(err); return toast("Gagal menyimpan ke Supabase"); }
+  if (existing) debts[debts.indexOf(existing)] = debt; else debts.unshift(debt);
   toast(existing ? "Hutang diperbarui" : "Hutang disimpan");
   resetForm();
   render();
@@ -269,7 +309,7 @@ function renderList() {
   const sorters = { baru: (x, y) => y.date.localeCompare(x.date), lama: (x, y) => x.date.localeCompare(y.date), total: (x, y) => total(y) - total(x), sisa: (x, y) => sisa(y) - sisa(x) };
   const rows = debts.filter((d) => d.name.toLowerCase().includes(q) && (f === "semua" || statusOf(d) === f) && (!a || d.date >= a) && (!b || d.date <= b)).sort(sorters[$("sort").value]);
   $("list").innerHTML = rows.length ? rows.map(cardHTML).join("")
-    : `<div class="panel">${empty("list", debts.length ? "Tidak ada yang cocok" : "Belum ada catatan utang", debts.length ? "Coba ubah pencarian atau filter." : "Mulai dari menu Tambah Utang.")}</div>`;
+    : `<div>${empty("list", debts.length ? "Tidak ada yang cocok" : "Belum ada catatan utang", debts.length ? "Coba ubah pencarian atau filter." : "Mulai dari menu Tambah Utang.")}</div>`;
 }
 
 function renderPayments() {
@@ -282,20 +322,10 @@ function renderPayments() {
 function render() { renderDashboard(); renderList(); renderPayments(); fillIcons(); }
 
 function cardHTML(d) {
-  const names = d.items.map((i) => `${esc(i.name)} ×${i.qty}`).join(", ");
-  return `
-  <article class="debt-card">
-    <div class="dc-main"><div class="avatar">${esc(d.name.trim().charAt(0).toUpperCase())}</div>
-      <div style="min-width:0"><h3>${esc(d.name)} ${badge(d)}</h3>
-        <div class="meta">${d.phone ? esc(d.phone) + " · " : ""}${fmtDate(d.date)}${d.due ? " · Tempo " + fmtDate(d.due) : ""}</div>
-        <div class="meta items">${names}</div></div></div>
-    <div class="dc-nums"><div><small>Total</small><b>${rupiah(total(d))}</b></div><div><small>Dibayar</small><b class="ok">${rupiah(paid(d))}</b></div><div><small>Sisa</small><b class="bad">${rupiah(sisa(d))}</b></div></div>
-    <div class="card-actions">
-      <button class="btn ghost small" onclick="openDetail('${d.id}')">Detail &amp; bayar</button>
-      <button class="btn ghost small" onclick="editDebt('${d.id}')">Ubah</button>
-      <button class="btn danger small" onclick="deleteDebt('${d.id}')">Hapus</button>
-    </div>
-  </article>`;
+  return `<button class="row" onclick="openDetail('${d.id}')">
+    <span class="avatar">${esc(d.name.trim().charAt(0).toUpperCase())}</span>
+    <span class="rmain"><b>${esc(d.name)}</b><small>${fmtDate(d.date)}${d.due ? " · Tempo " + fmtDate(d.due) : ""} · ${d.items.length} barang</small></span>
+    <span class="rside"><b class="${isLunas(d) ? "ok" : "bad"}">${rupiah(sisa(d))}</b>${badge(d)}</span></button>`;
 }
 
 ["search", "filter", "sort", "dFrom", "dTo"].forEach((id) => $(id).addEventListener("input", renderList));
@@ -305,13 +335,9 @@ function editDebt(id) {
   const d = debts.find((x) => x.id === id);
   resetForm();
   $("editId").value = id;
-  $("name").value = d.name;
-  $("phone").value = d.phone;
-  $("date").value = d.date;
-  $("due").value = d.due;
-  $("note").value = d.note;
-  $("items").innerHTML = "";
-  d.items.forEach(addItemRow);
+  ["name", "phone", "date", "due", "note"].forEach((k) => ($(k).value = d[k] || ""));
+  formItems = d.items.map((i) => ({ ...i }));
+  renderItems();
   $("formTitle").textContent = "Ubah data hutang";
   $("cancelEdit").hidden = false;
   $("detailDialog").close();
@@ -351,7 +377,8 @@ function openDetail(id) {
       <input type="number" id="payAmount" min="1" max="${sisa(d)}" placeholder="Jumlah bayar" required>
       <button class="btn primary" type="submit">Catat bayar</button>
     </form>`}`;
-  $("detailDialog").showModal();
+  $("detailBody").insertAdjacentHTML("beforeend", `<div class="dact"><button class="btn ghost" onclick="editDebt('${d.id}')">Ubah</button><button class="btn danger" onclick="$('detailDialog').close();deleteDebt('${d.id}')">Hapus</button></div>`);
+  if (!$("detailDialog").open) $("detailDialog").showModal();
 }
 
 async function addPayment(e, id) {
@@ -403,6 +430,8 @@ function route() {
   scrollTo(0, 0);
   document.body.classList.remove("nav-hide");
   moveInd();
+  document.body.classList.add("nav");
+  setTimeout(() => document.body.classList.remove("nav"), 500);
 }
 addEventListener("hashchange", route);
 
@@ -438,6 +467,7 @@ async function loadData() {
 }
 
 function hideSplash() {
+  document.body.classList.remove("booting");
   const s = $("splash");
   if (s) { s.classList.add("off"); setTimeout(() => s.remove(), 500); }
 }
@@ -450,12 +480,7 @@ $("loginForm").onsubmit = async (e) => {
   $("loginError").textContent = "";
   startWait();
   try {
-    const email = toLoginEmail($("loginEmail").value);
-    if (!email) throw new Error("Nama pengguna hanya boleh berisi huruf, angka, titik, strip, atau garis bawah.");
-    storeSession(await authRequest("/token?grant_type=password", {
-      email,
-      password: $("loginPass").value,
-    }));
+    storeSession(await loginWith($("loginEmail").value, $("loginPass").value));
     $("loginPass").value = "";
     showApp();
     loadData();
@@ -480,11 +505,27 @@ const doLogout = async () => {
 };
 $("logoutBtn").onclick = $("logoutBtn2").onclick = doLogout;
 
+/* ---------- Tambah akun ---------- */
+$("accForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = e.submitter || e.target.querySelector("button");
+  btn.disabled = true;
+  try {
+    const d = await createAccount($("accUser").value, $("accPass").value);
+    toast(d.access_token || (d.user && d.user.confirmed_at) ? "Akun berhasil dibuat" : "Akun dibuat, tetapi perlu konfirmasi email. Matikan Confirm email di Supabase.");
+    $("accForm").reset();
+  } catch (err) {
+    toast(/already/i.test(err.message) ? "Nama pengguna sudah dipakai" : /not allowed|disabled/i.test(err.message) ? "Pendaftaran dimatikan di Supabase" : "Gagal: " + err.message);
+  }
+  btn.disabled = false;
+};
+
 /* ---------- Animasi login ---------- */
 let waitTimer;
 const WAIT = ["Memeriksa akun Anda…", "Mengamankan sesi masuk…", "Menyiapkan dashboard…", "Mengambil data utang…", "Sedikit lagi, hampir selesai…"];
 function startWait() {
   let n = 0;
+  if (!$("loginWait")) return;
   $("loginWait").hidden = false;
   $("waitMsg").textContent = WAIT[0];
   clearInterval(waitTimer);
@@ -492,7 +533,7 @@ function startWait() {
 }
 function stopWait() {
   clearInterval(waitTimer);
-  $("loginWait").hidden = true;
+  if ($("loginWait")) $("loginWait").hidden = true;
   if ($("loginError").textContent) { const f = $("loginForm"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); }
 }
 
@@ -509,7 +550,7 @@ addEventListener("scroll", () => {
   lastY = y;
 }, { passive: true });
 document.addEventListener("focusin", (e) => { if (e.target.matches("input,select,textarea")) document.body.classList.add("kb"); });
-document.addEventListener("focusout", () => setTimeout(() => { if (!document.activeElement.matches("input,select,textarea")) document.body.classList.remove("kb"); }, 100));
+document.addEventListener("focusout", () => setTimeout(() => { if (!(document.activeElement && document.activeElement.matches("input,select,textarea"))) document.body.classList.remove("kb"); }, 100));
 document.addEventListener("pointerdown", (e) => {
   const t = e.target.closest(".btn,.side a,.bottom a,.round,.out");
   if (!t) return;
