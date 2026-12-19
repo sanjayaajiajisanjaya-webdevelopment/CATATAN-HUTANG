@@ -214,6 +214,7 @@ const P = {
   check: "M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4L12 14l-3-3", clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
   users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
   chart: "M3 3v18h18M7 15l4-4 3 3 5-6",
+  user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
 };
 function fillIcons() {
   document.querySelectorAll("i[data-i]:empty").forEach((el) => {
@@ -430,8 +431,14 @@ async function loadData() {
   } catch (err) {
     console.error(err);
     $("list").innerHTML = '<div class="empty">Tidak bisa terhubung ke Supabase. Pastikan tabel sudah dibuat dengan menjalankan setup.sql, lalu muat ulang halaman.</div>';
-  }
+  } finally { hideSplash(); }
 }
+
+function hideSplash() {
+  const s = $("splash");
+  if (s) { s.classList.add("off"); setTimeout(() => s.remove(), 500); }
+}
+setTimeout(hideSplash, 6000);
 
 $("loginForm").onsubmit = async (e) => {
   e.preventDefault();
@@ -471,4 +478,4 @@ $("logoutBtn").onclick = $("logoutBtn2").onclick = doLogout;
 resetForm();
 fillIcons();
 render();
-if (session) { showApp(); loadData(); } else { showLogin(); }
+if (session) { showApp(); loadData(); } else { showLogin(); hideSplash(); }
