@@ -401,6 +401,8 @@ function route() {
   document.querySelectorAll("[data-v]").forEach((a) => a.classList.toggle("active", a.dataset.v === v));
   $("pageTitle").textContent = TITLES[v];
   scrollTo(0, 0);
+  document.body.classList.remove("nav-hide");
+  moveInd();
 }
 addEventListener("hashchange", route);
 
@@ -417,6 +419,7 @@ $("pwToggle").onclick = () => { const p = $("loginPass"); p.type = p.type === "p
 
 async function loadData() {
   $("list").innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  ["chart", "dueSoon", "overdue", "activity"].forEach((id) => ($(id).innerHTML = '<div class="skel" style="height:80px"></div>'));
   try {
     debts = (await fetchDebts()).map(normalize);
     // Migrasi sekali jalan dari localStorage versi lama
@@ -445,6 +448,7 @@ $("loginForm").onsubmit = async (e) => {
   const btn = $("loginBtn");
   btn.disabled = true;
   $("loginError").textContent = "";
+  startWait();
   try {
     const email = toLoginEmail($("loginEmail").value);
     if (!email) throw new Error("Nama pengguna hanya boleh berisi huruf, angka, titik, strip, atau garis bawah.");
@@ -461,6 +465,7 @@ $("loginForm").onsubmit = async (e) => {
       : "Tidak bisa masuk: " + err.message;
   }
   btn.disabled = false;
+  stopWait();
 };
 
 const doLogout = async () => {
@@ -474,6 +479,53 @@ const doLogout = async () => {
   showLogin();
 };
 $("logoutBtn").onclick = $("logoutBtn2").onclick = doLogout;
+
+/* ---------- Animasi login ---------- */
+let waitTimer;
+const WAIT = ["Memeriksa akun Anda…", "Mengamankan sesi masuk…", "Menyiapkan dashboard…", "Mengambil data utang…", "Sedikit lagi, hampir selesai…"];
+function startWait() {
+  let n = 0;
+  $("loginWait").hidden = false;
+  $("waitMsg").textContent = WAIT[0];
+  clearInterval(waitTimer);
+  waitTimer = setInterval(() => { n = Math.min(n + 1, WAIT.length - 1); $("waitMsg").textContent = WAIT[n]; }, 1500);
+}
+function stopWait() {
+  clearInterval(waitTimer);
+  $("loginWait").hidden = true;
+  if ($("loginError").textContent) { const f = $("loginForm"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); }
+}
+
+/* ---------- Navbar & sentuhan (HP/Android) ---------- */
+function moveInd() {
+  const a = document.querySelector(".bottom a.active"), ind = document.querySelector(".bottom .ind");
+  if (a && ind) { ind.style.width = a.offsetWidth + "px"; ind.style.transform = `translateX(${a.offsetLeft}px)`; }
+}
+addEventListener("resize", moveInd);
+let lastY = scrollY;
+addEventListener("scroll", () => {
+  const y = scrollY;
+  if (Math.abs(y - lastY) > 8) document.body.classList.toggle("nav-hide", y > lastY && y > 80);
+  lastY = y;
+}, { passive: true });
+document.addEventListener("focusin", (e) => { if (e.target.matches("input,select,textarea")) document.body.classList.add("kb"); });
+document.addEventListener("focusout", () => setTimeout(() => { if (!document.activeElement.matches("input,select,textarea")) document.body.classList.remove("kb"); }, 100));
+document.addEventListener("pointerdown", (e) => {
+  const t = e.target.closest(".btn,.side a,.bottom a,.round,.out");
+  if (!t) return;
+  if (t.matches(".bottom a") && navigator.vibrate) navigator.vibrate(8);
+  const r = t.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2, s = document.createElement("span");
+  s.className = "rip";
+  s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+  t.appendChild(s);
+  setTimeout(() => s.remove(), 600);
+});
+function metaTheme() {
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = document.documentElement.dataset.theme === "dark" ? "#0F1722" : "#F4F6F9";
+}
+new MutationObserver(metaTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+metaTheme();
 
 resetForm();
 fillIcons();
