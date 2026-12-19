@@ -3,170 +3,80 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F4F6F9">
-<title>CV.CAHAYA ABADI · Manajemen Toko</title>
-<link rel="stylesheet" href="style.css?v=7">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
+<meta name="theme-color" content="#cfe0fb">
+<meta name="description" content="Toko online CV.CAHAYA ABADI. Belanja kebutuhan harian dengan harga terbaik.">
+<title>CV.CAHAYA ABADI · Toko</title>
+<link rel="icon" href="item/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
-<body class="logged-out">
-<div id="topbar"></div>
-<div id="bootErr" class="booterr"><b>Aplikasi belum bisa dimuat</b><p>Muat ulang halaman (Ctrl + Shift + R). Pastikan <code>style.css</code> dan <code>script.js</code> berada satu folder dengan <code>index.html</code>.</p><button class="btn primary" onclick="location.reload()">Muat ulang</button></div>
-<div id="splash"><div class="logo">CA</div><b>CV.CAHAYA ABADI</b><div class="ld"><i></i></div></div>
+<body>
+<div class="bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
+<div id="load"><div class="ring"></div></div>
 
-<section id="loginView" class="login-wrap" hidden>
-  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
-  <form id="loginForm" class="login-card">
-    <div class="logo">CA</div>
-    <h1>Selamat Datang Kembali</h1>
-    <p class="muted">Catat transaksi, pantau pembayaran, dan lihat sisa utang usaha CV.CAHAYA ABADI dalam satu aplikasi.</p>
-    <label>Nama pengguna
-      <input type="text" id="loginEmail" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Nama pengguna bebas" required>
-    </label>
-    <label>Kata sandi
-      <div class="pw">
-        <input type="password" id="loginPass" autocomplete="current-password" placeholder="Masukkan kata sandi" required>
-        <button type="button" id="pwToggle" aria-label="Tampilkan atau sembunyikan kata sandi"><i data-i="eye"></i></button>
-      </div>
-    </label>
-    <p id="loginError" class="form-error" role="alert"></p>
-    <button type="submit" id="loginBtn" class="btn primary"><span class="spin"></span>Masuk</button>
-    <div id="loginWait" class="wait" hidden><div class="wbar"><i></i></div><span id="waitMsg" aria-live="polite"></span></div>
-    <a class="muted" style="text-align:center;font-size:.85rem" href="portofolio.html">Lihat portofolio developer</a>
-  </form>
-</section>
-
-<div id="appView" class="shell" hidden>
-  <aside class="side" id="navLinks">
-    <div class="brand"><div class="logo">CA</div><div><b>CV.CAHAYA ABADI</b><small>Manajemen Toko</small></div></div>
-    <nav>
-      <a href="#dashboard" data-v="dashboard"><i data-i="home"></i>Dashboard</a>
-      <a href="#kasir" data-v="kasir"><i data-i="cart"></i>Kasir</a>
-      <a href="#produk" data-v="produk"><i data-i="box"></i>Produk</a>
-      <a href="#tambah" data-v="tambah"><i data-i="plus"></i>Tambah Utang</a>
-      <a href="#daftar" data-v="daftar"><i data-i="list"></i>Daftar Utang</a>
-      <a href="#pembayaran" data-v="pembayaran"><i data-i="card"></i>Riwayat Pembayaran</a>
-      <a href="#pengaturan" data-v="pengaturan"><i data-i="gear"></i>Pengaturan</a>
-      <a href="portofolio.html"><i data-i="user"></i>Developer</a>
-    </nav>
-    <button id="logoutBtn" class="out" type="button"><i data-i="logout"></i>Keluar</button>
-  </aside>
-
-  <div class="content">
-    <header class="top">
-      <div class="brand m"><div class="logo">CA</div><b>CAHAYA ABADI</b></div>
-      <h2 id="pageTitle">Dashboard</h2>
-      <button id="themeBtn" class="round" type="button" aria-label="Ganti tema terang atau gelap"><i data-i="moon"></i></button>
-    </header>
-
-    <main>
-      <div id="banner" class="banner" hidden></div>
-      <section class="view" id="v-dashboard">
-        <div class="stats">
-          <div class="stat"><i class="ico navy" data-i="card"></i><span>Total Utang</span><strong id="statTotal">Rp 0</strong></div>
-          <div class="stat"><i class="ico ok" data-i="check"></i><span>Sudah Dibayar</span><strong id="statPaid">Rp 0</strong></div>
-          <div class="stat"><i class="ico bad" data-i="clock"></i><span>Sisa Utang</span><strong id="statSisa">Rp 0</strong></div>
-          <div class="stat"><i class="ico warn" data-i="users"></i><span>Belum Lunas</span><strong id="statCount">0 orang</strong></div>
-        </div>
-        <div class="panel">
-          <div class="ph"><h3>Utang &amp; pembayaran 6 bulan terakhir</h3>
-            <div class="legend"><span class="u">Utang baru</span><span class="p">Pembayaran</span></div></div>
-          <div id="chart" class="chart"></div>
-        </div>
-        <div class="cols">
-          <div class="panel"><h3>Mendekati jatuh tempo</h3><div id="dueSoon"></div></div>
-          <div class="panel"><h3>Terlambat</h3><div id="overdue"></div></div>
-          <div class="panel"><h3>Aktivitas terbaru</h3><div id="activity"></div></div>
-        </div>
-        <div class="cols two"><div class="panel"><h3>Penjualan hari ini</h3><div id="todaySales"></div></div><div class="panel"><h3>Stok menipis</h3><div id="lowStock"></div></div></div>
-      </section>
-
-      <section class="view" id="v-kasir" hidden>
-        <div class="panel"><h3>Pilih produk</h3><input type="search" id="pSearch" placeholder="Cari produk"><div id="pGrid" class="pgrid"></div></div>
-        <div class="panel"><h3>Keranjang</h3><div id="cart"></div>
-          <label>Nama pelanggan (wajib jika utang)<input id="cCust" placeholder="Opsional untuk tunai"></label>
-          <div class="chips" id="payM" style="margin:12px 0"><button type="button" data-m="tunai" class="on">Tunai</button><button type="button" data-m="utang">Utang</button></div>
-          <div class="summary"><div><small>Total</small><strong id="cTotal">Rp 0</strong></div><div class="actions"><button id="cDone" class="btn primary" type="button">Selesaikan</button></div></div></div>
-        <div class="panel"><h3>Penjualan terbaru</h3><div id="saleList"></div></div>
-      </section>
-
-      <section class="view" id="v-produk" hidden>
-        <div class="panel flush"><div class="lhead"><input type="search" id="prSearch" placeholder="Cari produk"><button id="prAdd" class="btn primary small" type="button">+ Produk</button></div><div id="prList" class="rows"></div></div>
-      </section>
-
-      <section class="view" id="v-tambah" hidden>
-  <form id="debtForm" class="panel wiz" autocomplete="off" novalidate>
-    <input type="hidden" id="editId">
-    <div class="wtop"><h3 id="formTitle">Tambah hutang baru</h3><button type="button" id="cancelEdit" class="btn ghost small" hidden>Batal</button></div>
-    <div class="sbar"><i id="sfill"></i></div>
-    <div class="slabels"><span>Pelanggan</span><span>Tanggal</span><span>Barang</span><span>Cek</span></div>
-    <div class="step" data-s="1"><h4>Siapa pelanggannya?</h4><p class="muted">Mulai dari nama. Nomor HP boleh dikosongkan.</p>
-      <label>Nama pelanggan<input id="name" placeholder="Contoh: Budi Santoso" enterkeyhint="next"></label>
-      <label>No. HP (opsional)<input id="phone" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx"></label></div>
-    <div class="step" data-s="2" hidden><h4>Kapan transaksinya?</h4>
-      <label>Tanggal transaksi<input type="date" id="date"></label>
-      <label>Jatuh tempo (opsional)<input type="date" id="due"></label>
-      <div class="chips" id="dueChips"><button type="button" data-d="7">+7 hari</button><button type="button" data-d="14">+14 hari</button><button type="button" data-d="30">+30 hari</button></div></div>
-    <div class="step" data-s="3" hidden><h4>Barang apa saja?</h4><p class="muted">Tambahkan satu per satu.</p>
-      <label>Nama barang<input id="iName" placeholder="Contoh: Beras 5 kg"></label>
-      <div class="two"><label>Jumlah<input id="iQty" type="number" inputmode="numeric" min="1" value="1"></label><label>Harga satuan<input id="iPrice" type="number" inputmode="numeric" min="0" placeholder="0"></label></div>
-      <button type="button" id="addItem" class="btn ghost">+ Tambah ke daftar</button>
-      <div id="itemList" class="ilist"></div></div>
-    <div class="step" data-s="4" hidden><h4>Cek lagi sebelum disimpan</h4><div id="review" class="review"></div>
-      <label>Catatan (opsional)<textarea id="note" rows="2" placeholder="Contoh: dibayar akhir bulan"></textarea></label></div>
-    <div class="wnav"><button type="button" id="wBack" class="btn ghost" hidden>Kembali</button><button type="submit" id="wNext" class="btn primary">Lanjut</button></div>
-  </form>
-</section>
-
-<section class="view" id="v-daftar" hidden>
-  <div class="panel flush">
-    <div class="lhead">
-      <a class="btn primary small" href="#tambah" style="justify-self:start">+ Tambah Utang</a>
-      <input type="search" id="search" placeholder="Cari nama pelanggan">
-      <div class="chips scroll" id="statusChips"><button data-f="semua" class="on">Semua</button><button data-f="belum">Belum</button><button data-f="sebagian">Sebagian</button><button data-f="telat">Terlambat</button><button data-f="lunas">Lunas</button></div>
-      <input type="hidden" id="filter" value="semua">
-      <details class="more"><summary>Urutkan &amp; filter tanggal</summary>
-        <div class="two"><label>Urutkan<select id="sort"><option value="baru">Terbaru</option><option value="lama">Terlama</option><option value="total">Total terbesar</option><option value="sisa">Sisa terbesar</option></select></label><span></span>
-        <label>Dari<input type="date" id="dFrom"></label><label>Sampai<input type="date" id="dTo"></label></div>
-        <button id="exportBtn" class="btn ghost small" type="button">Unduh CSV</button></details>
-    </div>
-    <div id="list" class="rows"></div>
-  </div>
-</section>
-
-<section class="view" id="v-pembayaran" hidden>
-        <div class="panel"><div id="payList"></div></div>
-      </section>
-
-      <section class="view" id="v-pengaturan" hidden>
-        <div class="panel set">
-          <h3>Tampilan</h3>
-          <label>Tema<select id="themeSel"><option value="light">Terang</option><option value="dark">Gelap</option></select></label>
-          <h3>Akun</h3>
-          <p>Masuk sebagai <b id="acctEmail"></b></p>
-          <h3>Menu lainnya</h3>
-          <a class="btn ghost" href="#tambah">Tambah Utang</a><a class="btn ghost" href="#pembayaran">Riwayat Pembayaran</a>
-          <h3>Tambah akun</h3>
-          <form id="accForm" class="accform"><label>Nama pengguna<input id="accUser" required autocapitalize="none" spellcheck="false" placeholder="Bebas, tanpa batas karakter"></label>
-            <label>Kata sandi<input id="accPass" type="password" required placeholder="Bebas, tanpa minimal karakter"></label>
-            <button class="btn primary" type="submit"><span class="spin"></span>Buat akun</button><small class="muted">Setiap akun memiliki catatan hutangnya sendiri.</small></form>
-          <a class="btn ghost" href="portofolio.html">Tentang Developer</a>
-          <button id="logoutBtn2" class="btn danger" type="button">Keluar</button>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <nav class="bottom"><span class="ind"></span>
-    <a href="#dashboard" data-v="dashboard"><i data-i="home"></i>Dashboard</a>
-    <a href="#kasir" data-v="kasir"><i data-i="cart"></i>Kasir</a>
-    <a href="#produk" data-v="produk"><i data-i="box"></i>Produk</a>
-    <a href="#daftar" data-v="daftar"><i data-i="list"></i>Utang</a>
-    <a href="#pengaturan" data-v="pengaturan"><i data-i="gear"></i>Lainnya</a>
+<header class="nav" id="nav">
+  <a class="brand" href="#beranda"><img src="item/logo.svg" alt="" id="logoImg"><b id="storeName">CAHAYA ABADI</b></a>
+  <nav class="links" id="links" aria-label="Menu utama">
+    <a href="#beranda" class="active">Beranda</a><a href="#produk">Produk</a><a href="#kategori">Kategori</a><a href="#promo">Promo</a><a href="#tentang">Tentang Kami</a>
+    <span class="ink" id="ink"></span>
   </nav>
-</div>
+  <div class="acts">
+    <button class="ib" id="btnSearch" aria-label="Cari produk"><i data-i="search"></i></button>
+    <a class="ib" href="app.html" aria-label="Akun / masuk"><i data-i="user"></i></a>
+    <button class="ib" id="btnCart" aria-label="Keranjang"><i data-i="cart"></i><em id="badge">0</em></button>
+    <button class="ib burger" id="burger" aria-label="Buka menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  </div>
+</header>
+<div class="scrim" id="scrim"></div>
 
-<dialog id="detailDialog"><div id="detailBody"></div></dialog>
-<div id="toast" class="toast" role="status"></div>
-<script src="script.js?v=7"></script>
+<main>
+  <section class="hero" id="beranda">
+    <div class="hero-txt">
+      <span class="pill">✨ Toko terpercaya</span>
+      <h1 id="heroTitle">Belanja kebutuhan harian, <span>lebih mudah &amp; hemat</span></h1>
+      <p id="heroText">Produk pilihan dengan harga terbaik, stok selalu diperbarui, dan siap diantar ke tempat Anda.</p>
+      <div class="cta"><a class="btn pri" href="#produk">Belanja Sekarang</a><a class="btn gl" href="#kategori">Jelajahi Produk</a></div>
+      <div class="stats"><div><b id="sCount">0</b><small>Produk</small></div><div><b>4.9</b><small>Rating</small></div><div><b>24/7</b><small>Pesan online</small></div></div>
+    </div>
+    <div class="hero-img"><img id="heroImg" src="item/hero.svg" alt="Produk unggulan" width="400" height="400">
+      <div class="gcard fl1"><small>Promo hari ini</small><b id="heroPromo">Diskon hingga 30%</b></div>
+      <div class="gcard fl2"><small>Pelanggan puas</small><b>★ 4.9 / 5</b></div></div>
+  </section>
+
+  <section class="sec rv" id="kategori"><h2>Kategori Produk</h2><div class="cats" id="cats"></div></section>
+  <section class="sec rv" id="produk"><div class="sh"><h2>Produk Unggulan</h2><small id="demoNote"></small></div><div class="grid" id="featured"></div></section>
+
+  <section class="sec rv" id="promo"><div class="promo glass"><div><span class="pill">🔥 Penawaran terbatas</span><h2 id="promoTitle">Promo Spesial Akhir Tahun</h2><p id="promoText">Nikmati potongan harga untuk produk pilihan. Stok terbatas, pesan sekarang sebelum kehabisan.</p><a class="btn pri" href="#produk" id="promoBtn">Lihat Promo</a></div><img src="item/hero.svg" alt="" loading="lazy"></div></section>
+
+  <section class="sec rv"><h2>Produk Terbaru</h2><div class="grid" id="newest"></div></section>
+
+  <section class="sec rv"><h2>Keunggulan Toko</h2><div class="feats">
+    <div class="glass"><i data-i="truck"></i><b>Pengiriman Cepat</b><small>Pesanan diproses di hari yang sama.</small></div>
+    <div class="glass"><i data-i="shield"></i><b>Barang Terjamin</b><small>Produk asli dan kualitas terjaga.</small></div>
+    <div class="glass"><i data-i="tag"></i><b>Harga Bersahabat</b><small>Harga langsung dari toko.</small></div>
+    <div class="glass"><i data-i="chat"></i><b>Layanan Ramah</b><small>Tanya dan pesan lewat WhatsApp.</small></div></div></section>
+
+  <section class="sec rv"><h2>Kata Pelanggan</h2><div class="testi" id="testi"></div></section>
+
+  <section class="sec rv" id="tentang"><div class="glass about"><div><h2>Tentang Kami</h2><p id="aboutText">Kami melayani kebutuhan harian pelanggan dengan produk berkualitas dan pelayanan yang ramah.</p></div>
+    <ul><li><i data-i="pin"></i><span id="addr">Alamat toko</span></li><li><i data-i="clock"></i><span id="hours">Setiap hari, 08.00 – 21.00</span></li><li><i data-i="chat"></i><span id="waTxt">WhatsApp</span></li></ul></div></section>
+
+  <section class="sec rv"><form class="glass news" id="newsForm"><div><h2>Dapatkan info promo</h2><p>Gabung newsletter kami. Tanpa spam.</p></div>
+    <div class="nrow"><input type="email" id="newsMail" placeholder="Email Anda" required aria-label="Email"><button class="btn pri">Berlangganan</button></div></form></section>
+</main>
+
+<footer class="foot"><div class="brand"><img src="item/logo.svg" alt=""><b id="fName">CAHAYA ABADI</b></div>
+  <nav><a href="#produk">Produk</a><a href="#promo">Promo</a><a href="#tentang">Tentang</a><a href="app.html">Masuk Staf</a><a href="portofolio.html">Developer</a></nav>
+  <small>© 2026 CV.CAHAYA ABADI. Semua hak dilindungi.</small></footer>
+
+<aside class="drawer glass" id="cartBox" aria-label="Keranjang" aria-hidden="true">
+  <div class="dh"><h3>Keranjang</h3><button class="ib" id="cartClose" aria-label="Tutup"><i data-i="x"></i></button></div>
+  <div id="cartList" class="clist"></div>
+  <div class="cfoot"><div class="tot"><span>Total</span><b id="cartTotal">Rp 0</b></div><button class="btn pri" id="checkout">Pesan via WhatsApp</button></div>
+</aside>
+<div class="sov glass" id="sov" hidden><input id="sIn" type="search" placeholder="Cari produk…" aria-label="Cari"><div class="grid" id="sRes"></div><button class="btn gl" id="sClose">Tutup</button></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="script.js?v=1"></script>
 </body>
 </html>
