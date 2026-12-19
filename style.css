@@ -205,3 +205,12 @@ body.busy #topbar,body.nav #topbar{opacity:1}body.busy{cursor:progress}body.busy
 .rside{display:grid;gap:4px;justify-items:end}.rside b{font-size:.95rem}
 .dact{display:flex;gap:8px;margin-top:16px}.dact .btn{flex:1}.accform{display:grid;gap:12px}
 @media(max-width:560px){.two{grid-template-columns:1fr 1fr}.wnav{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+
+/* ===== Toko ===== */
+.cols.two{margin-top:16px}@media(min-width:1025px){.cols.two{grid-template-columns:1fr 1fr}}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+.pbtn{display:grid;gap:2px;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;transition:transform .15s,border-color .2s}
+.pbtn:hover{border-color:var(--pri)}.pbtn:active{transform:scale(.95)}.pbtn:disabled{opacity:.45}.pbtn b{font-size:.9rem}.pbtn small{color:var(--muted)}
+#cart{margin:10px 0;display:grid;gap:8px}.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:1.1rem}
+.set .btn{justify-content:center}
