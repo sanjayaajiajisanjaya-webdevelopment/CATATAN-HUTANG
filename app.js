@@ -382,7 +382,7 @@ function openDetail(id) {
       <input type="number" id="payAmount" min="1" max="${sisa(d)}" placeholder="Jumlah bayar" required>
       <button class="btn primary" type="submit">Catat bayar</button>
     </form>`}`;
-  $("detailBody").insertAdjacentHTML("beforeend", `<div class="dact"><button class="btn ghost" onclick="editDebt('${d.id}')">Ubah</button><button class="btn danger" onclick="$('detailDialog').close();deleteDebt('${d.id}')">Hapus</button></div>`);
+  $("detailBody").insertAdjacentHTML("beforeend", `<div class="dact">${waLink(d)}<button class="btn ghost" onclick="editDebt('${d.id}')">Ubah</button><button class="btn danger" onclick="$('detailDialog').close();deleteDebt('${d.id}')">Hapus</button></div>`);
   if (!$("detailDialog").open) $("detailDialog").showModal();
 }
 
@@ -461,6 +461,7 @@ async function loadData() {
   try {
     debts = (await fetchDebts()).map(normalize);
     await loadRole();
+    try { const st = await api("?id=eq.main&select=data", {}, "site_settings"); site = (st[0] && st[0].data) || {}; } catch (e) { console.warn(e); }
     try { [products, sales] = await Promise.all([DB.products.list(), DB.sales.list()]); storeReady = true; }
     catch (e) { console.warn(e); storeReady = false; } // data utang tetap tampil walau tabel toko belum dibuat
     // Migrasi sekali jalan dari localStorage versi lama
@@ -597,7 +598,7 @@ function renderKasir() {
     : empty("cart", "Keranjang kosong", "Ketuk produk di atas untuk menambahkan.");
   $("cTotal").textContent = rupiah(cart.reduce((a, c) => a + c.price * c.qty, 0));
   $("saleList").innerHTML = sales.length
-    ? sales.slice(0, 8).map((x) => `<div class="act p"><span><b>${esc(x.customer || "Tunai")}</b><small>${fmtDate(x.date)} · ${x.method === "utang" ? "Utang" : "Tunai"}</small></span><strong>${rupiah(x.total)}</strong></div>`).join("")
+    ? sales.slice(0, 8).map((x) => `<button class="act p" onclick="openSale('${x.id}')"><span><b>${esc(x.customer || "Tunai")}</b><small>${fmtDate(x.date)} · ${x.method === "utang" ? "Utang" : "Tunai"}</small></span><strong>${rupiah(x.total)}</strong></button>`).join("")
     : empty("list", "Belum ada penjualan", "Riwayat penjualan tampil di sini.");
 }
 function addCart(id) {
@@ -625,7 +626,7 @@ $("cDone").onclick = async () => {
   const cust = $("cCust").value.trim();
   if (payMethod === "utang" && !cust) return toast("Isi nama pelanggan untuk penjualan utang");
   const items = cart.map(({ name, qty, price }) => ({ name, qty, price }));
-  const sale = { id: uid(), date: today(), customer: cust, method: payMethod, items: cart.map((c) => ({ name: c.name, qty: c.qty, price: c.price, cost: (products.find((x) => x.id === c.pid) || {}).cost || 0 })), total: items.reduce((a, i) => a + i.qty * i.price, 0), debt_id: null };
+  const sale = { id: uid(), date: today(), customer: cust, method: payMethod, items: cart.map((c) => ({ pid: c.pid, name: c.name, qty: c.qty, price: c.price, cost: (products.find((x) => x.id === c.pid) || {}).cost || 0 })), total: items.reduce((a, i) => a + i.qty * i.price, 0), debt_id: null };
   try {
     if (payMethod === "utang") {
       const d = { id: uid(), name: cust, phone: "", date: today(), due: "", note: "Penjualan kasir", items, payments: [] };
@@ -639,7 +640,7 @@ $("cDone").onclick = async () => {
     }
   } catch (err) { console.error(err); return toast("Gagal menyelesaikan penjualan"); }
   sales.unshift(sale); cart = []; $("cCust").value = "";
-  render(); toast("Penjualan tercatat");
+  render(); toast("Penjualan tercatat"); openSale(sale.id);
 };
 
 /* ---------- Role akun (admin / kasir / gudang) ---------- */
@@ -755,6 +756,50 @@ function editAcc(id) {
   if (!$("detailDialog").open) $("detailDialog").showModal();
 }
 
+/* ---------- Struk, detail & pembatalan penjualan ---------- */
+const rcptName = () => site.name || "CV.CAHAYA ABADI";
+function receiptHTML(s) {
+  return `<div class="rc"><b>${esc(rcptName())}</b><small>${fmtDate(s.date)} · ${s.method === "utang" ? "UTANG" : "TUNAI"}${s.customer ? " · " + esc(s.customer) : ""}</small><hr>
+    ${(s.items || []).map((i) => `<div><span>${esc(i.name)}<br><small>${i.qty} × ${rupiah(i.price)}</small></span><span>${rupiah(i.qty * i.price)}</span></div>`).join("")}
+    <hr><div class="rt"><span>TOTAL</span><span>${rupiah(s.total)}</span></div><p>Terima kasih sudah berbelanja</p></div>`;
+}
+function printReceipt(id) {
+  $("receipt").innerHTML = receiptHTML(sales.find((x) => x.id === id));
+  document.body.classList.add("rcpt");
+  setTimeout(() => window.print(), 60);
+}
+addEventListener("afterprint", () => document.body.classList.remove("rcpt"));
+function openSale(id) {
+  const s = sales.find((x) => x.id === id);
+  if (!s) return;
+  $("detailBody").innerHTML = `<div class="dlg-head"><h3>Detail penjualan</h3><button class="btn ghost small" onclick="$('detailDialog').close()">Tutup</button></div>${receiptHTML(s)}
+    <div class="dact"><button class="btn primary" onclick="printReceipt('${id}')">Cetak struk</button>${document.body.dataset.role === "admin" ? `<button class="btn danger" onclick="voidSale('${id}')">Batalkan</button>` : ""}</div>`;
+  if (!$("detailDialog").open) $("detailDialog").showModal();
+}
+async function voidSale(id) {
+  const s = sales.find((x) => x.id === id);
+  if (!confirm("Batalkan penjualan ini? Stok barang akan dikembalikan.")) return;
+  const d = s.debt_id && debts.find((x) => x.id === s.debt_id);
+  if (d && d.payments.length) return toast("Utang dari penjualan ini sudah dicicil. Batalkan pembayarannya dulu.");
+  try {
+    for (const i of s.items || []) {
+      const p = products.find((x) => x.id === i.pid) || products.find((x) => x.name === i.name);
+      if (p) { await DB.products.patch(p.id, { stock: Number(p.stock) + i.qty }); p.stock = Number(p.stock) + i.qty; }
+    }
+    if (d) { await removeDebt(d.id); debts = debts.filter((x) => x.id !== d.id); }
+    await DB.sales.del(id); sales = sales.filter((x) => x.id !== id);
+  } catch (e) { console.error(e); return toast("Gagal membatalkan penjualan"); }
+  $("detailDialog").close(); render(); toast("Penjualan dibatalkan, stok dikembalikan");
+}
+
+/* ---------- Tagih utang via WhatsApp ---------- */
+function waLink(d) {
+  const n = String(d.phone || "").replace(/\D/g, "").replace(/^0/, "62");
+  if (!n || isLunas(d)) return "";
+  const t = `Halo ${d.name}, kami dari ${rcptName()}. Mengingatkan sisa tagihan Anda sebesar ${rupiah(sisa(d))}${d.due ? " (jatuh tempo " + fmtDate(d.due) + ")" : ""}. Terima kasih.`;
+  return `<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(t)}">Tagih via WhatsApp</a>`;
+}
+
 /* ---------- Laporan (admin) ---------- */
 let rpRange = "today";
 function inRange(d) {
@@ -773,6 +818,10 @@ function renderReport() {
     omzet += Number(s.total); met[s.method] = (met[s.method] || 0) + Number(s.total);
     (s.items || []).forEach((i) => { laba += (i.price - costOf(i)) * i.qty; top[i.name] = (top[i.name] || 0) + i.qty; });
   });
+  const days = [...Array(7)].map((_, i) => { const x = new Date(); x.setDate(x.getDate() - 6 + i); return { k: ymd(x), l: x.toLocaleDateString("id-ID", { weekday: "short" }), v: 0 }; });
+  sales.forEach((s) => { const d = days.find((x) => x.k === s.date); if (d) d.v += Number(s.total); });
+  const mx = Math.max(1, ...days.map((d) => d.v));
+  $("rpChart").innerHTML = sales.length ? days.map((d) => `<div class="mcol"><div class="bars"><span class="b p" style="height:${(d.v / mx) * 100}%" title="${rupiah(d.v)}"></span></div>${d.l}</div>`).join("") : empty("chart", "Belum ada penjualan", "Grafik muncul setelah ada penjualan.");
   $("rpOmzet").textContent = rupiah(omzet); $("rpLaba").textContent = rupiah(laba);
   $("rpCount").textContent = r.length; $("rpAvg").textContent = rupiah(r.length ? omzet / r.length : 0);
   const t = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5);
