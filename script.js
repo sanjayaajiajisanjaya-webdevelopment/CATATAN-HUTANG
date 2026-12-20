@@ -27,7 +27,7 @@ const DEMO = [
 ].map((d, i) => ({ id: "demo" + i, name: d[0], price: d[1], promo_price: d[2], category: d[3], emoji: d[4], badge: d[5], rating: d[6], featured: i < 4, ready: true, created_at: "2026-12-" + String(20 - i).padStart(2, "0") }));
 const DEMO_TESTI = [["Pelayanan cepat dan ramah. Barang selalu lengkap.", "Ibu Sari"], ["Harga bersahabat, pesan lewat WhatsApp mudah sekali.", "Pak Budi"], ["Produk asli dan rapi. Sudah langganan lama.", "Rina"]];
 let S = {}, P = [], demo = false;
-let cart = store("cart") || [], wish = store("wish") || [];
+let cart = store("cart") || [], wish = store("wish") || [], doneCode = "";
 
 async function get(path) {
   const r = await fetch(`${SB}/${path}`, { headers: { apikey: KEY } });
@@ -81,12 +81,14 @@ const price = (p) => (p.promo_price && p.promo_price < p.price ? p.promo_price :
 function saveCart() { store("cart", cart); renderCart(); }
 function renderCart() {
   const n = cart.reduce((a, c) => a + c.qty, 0), b = $("badge"); b.textContent = n; b.classList.add("pop"); setTimeout(() => b.classList.remove("pop"), 250);
+  $("ordForm").hidden = !cart.length; $("checkout").hidden = !cart.length;
+  if (!cart.length && doneCode) { $("cartList").innerHTML = `<div class="glass done"><b>Pesanan terkirim ✓</b><p>Kode pesanan Anda <strong>${doneCode}</strong>. Simpan kode ini. Toko akan menghubungi Anda lewat WhatsApp.</p></div>`; $("cartTotal").textContent = rp(0); return; }
   $("cartList").innerHTML = cart.length ? cart.map((c, i) => `<div class="ci"><span><b>${esc(c.name)}</b><small>${rp(c.price)} × ${c.qty}</small></span><span class="qty"><button data-q="${i}" data-d="-1" aria-label="Kurangi">−</button><b>${c.qty}</b><button data-q="${i}" data-d="1" aria-label="Tambah">+</button></span></div>`).join("") : '<div class="empty">Keranjang masih kosong</div>';
   $("cartTotal").textContent = rp(cart.reduce((a, c) => a + c.price * c.qty, 0));
 }
 function addToCart(id) {
   const p = P.find((x) => x.id === id); if (!p) return;
-  const c = cart.find((x) => x.id === id); c ? c.qty++ : cart.push({ id, name: p.name, price: price(p), qty: 1 });
+  doneCode = ""; const c = cart.find((x) => x.id === id); c ? c.qty++ : cart.push({ id, name: p.name, price: price(p), qty: 1 });
   saveCart(); toast(`${p.name} masuk keranjang`);
 }
 $("checkout").onclick = () => {
@@ -96,6 +98,23 @@ $("checkout").onclick = () => {
   const wa = String(S.wa || "").replace(/\D/g, "");
   if (!wa) { navigator.clipboard && navigator.clipboard.writeText(text); return toast("Nomor WhatsApp toko belum diatur. Pesanan disalin."); }
   open(`https://wa.me/${wa.replace(/^0/, "62")}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+};
+const cust = store("cust") || {};
+$("oName").value = cust.n || ""; $("oPhone").value = cust.p || ""; $("oAddr").value = cust.a || "";
+$("ordForm").onsubmit = async (e) => {
+  e.preventDefault();
+  if (!cart.length) return toast("Keranjang masih kosong");
+  if (cart.some((c) => String(c.id).startsWith("demo"))) return toast("Produk contoh belum bisa dipesan. Tambahkan produk asli di aplikasi staf.");
+  const btn = $("ordBtn"); btn.disabled = true; btn.textContent = "Mengirim…";
+  try {
+    const r = await fetch(`${SB}/rpc/place_order`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_name: $("oName").value, p_phone: $("oPhone").value, p_address: $("oAddr").value, p_note: $("oNote").value, p_items: cart.map((c) => ({ id: c.id, qty: c.qty })) }) });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((j && j.message) || "Gagal mengirim pesanan. Coba lagi.");
+    store("cust", { n: $("oName").value.trim(), p: $("oPhone").value.trim(), a: $("oAddr").value.trim() });
+    doneCode = j; cart = []; $("oNote").value = ""; saveCart(); toast("Pesanan terkirim!");
+  } catch (err) { toast(err.message); }
+  btn.disabled = false; btn.textContent = "Kirim Pesanan";
 };
 const panel = (open) => { $("cartBox").classList.toggle("on", open); $("cartBox").setAttribute("aria-hidden", !open); $("scrim").classList.toggle("on", open); };
 $("btnCart").onclick = () => panel(true); $("cartClose").onclick = () => panel(false);
