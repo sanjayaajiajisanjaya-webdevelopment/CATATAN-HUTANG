@@ -288,3 +288,11 @@ body{background:url(item/background.jpg) center/cover fixed,radial-gradient(900p
 dialog .rc{background:var(--soft);padding:16px;border-radius:12px}
 @media print{body.rcpt .shell,body.rcpt dialog,body.rcpt #topbar,body.rcpt #splash,body.rcpt .toast,body.rcpt #banner{display:none!important}
   body.rcpt #receipt{display:block}body.rcpt{background:#fff!important}body.rcpt .rc{color:#000;max-width:58mm}body.rcpt .rc small{color:#333}}
+
+/* ===== v14: pesanan online ===== */
+.nbadge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#d96a6a;color:#fff;font:700 .7rem/20px inherit;text-align:center;font-style:normal}
+.nbadge[hidden]{display:none}
+.bottom .nbadge{position:absolute;top:0;right:calc(50% - 26px);margin:0;z-index:2}
+.oinfo{display:grid;gap:6px;margin:12px 0;padding:12px;border-radius:12px;background:var(--soft);font-size:.92rem}.oinfo span{color:var(--muted)}
+.oinfo div{display:flex;justify-content:space-between;gap:12px}.oinfo b{text-align:right;overflow-wrap:anywhere}
+.otl{display:flex;gap:4px;margin:8px 0 2px}.otl i{flex:1;height:5px;border-radius:5px;background:var(--line)}.otl i.on{background:var(--ok)}.otl.x i.on{background:var(--bad)}
