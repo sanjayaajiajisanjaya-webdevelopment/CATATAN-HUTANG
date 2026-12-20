@@ -240,3 +240,34 @@ input,select,textarea{background:rgba(255,255,255,.45);border-color:rgba(255,255
 .prev{max-height:110px;max-width:100%;object-fit:contain;border-radius:10px;background:var(--soft)}
 #siteForm h3{margin-top:10px}#siteForm .dact{position:sticky;bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 @media(min-width:861px){#siteForm .dact{bottom:12px}}
+
+/* ===== v10: warna lebih tenang, navbar HP mengikuti halaman, laporan ===== */
+body{background:url(item/background.jpg) center/cover fixed,radial-gradient(900px 600px at 10% 0,#d6e0ec,transparent 60%),radial-gradient(800px 600px at 100% 100%,#ebe1e6,transparent 55%),linear-gradient(160deg,#e9eef4,#eeecf2)}
+[data-theme=dark] body{background:url(item/background.jpg) center/cover fixed,radial-gradient(900px 600px at 10% 0,#1b2c46,transparent 60%),radial-gradient(800px 600px at 100% 100%,#2a2338,transparent 55%),linear-gradient(160deg,#0e1520,#141620)}
+.blob{opacity:.2}.b2{opacity:.14}.b3{opacity:.1}
+.rpact{justify-content:flex-end}.rpact .btn{flex:0 0 auto}
+@media(max-width:860px){
+  .bottom a.mid{transform:none;background:none!important;color:var(--muted);box-shadow:none}
+  .bottom .ind{display:block;top:-12px;bottom:6px;border-radius:20px;background:var(--pri);box-shadow:0 10px 22px rgba(36,54,75,.28);transition:transform .45s cubic-bezier(.3,1.4,.5,1),width .3s,opacity .2s}
+  body.noind .bottom .ind{opacity:0}
+  .bottom a{transition:color .25s}.bottom a.active{color:#fff!important;font-weight:700}
+  .bottom a.active i{animation:lift .45s cubic-bezier(.3,1.5,.5,1) forwards}
+  @keyframes lift{to{transform:translateY(-5px) scale(1.15)}}
+  .top{padding-bottom:12px}
+}
+@media print{
+  body{background:#fff!important}.side,.bottom,.top,.toast,#topbar,.rpact,#rpRange,#banner{display:none!important}
+  .shell{display:block}main{padding:0;max-width:none}.panel,.stat{box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid #ccc;background:#fff!important}
+  .view{display:none!important}#v-laporan{display:block!important}
+}
+
+/* ===== v11: perapian elemen ===== */
+#siteForm .dact{position:sticky;bottom:12px;z-index:5;margin-top:6px;padding:10px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+#siteForm .dact .btn{flex:1;min-height:46px}
+.set{max-width:560px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.set>*{grid-column:1/-1}.set>a.btn{grid-column:auto}
+.set h3{margin-top:14px;padding-top:16px;border-top:1px solid var(--line)}.set h3:first-child{margin-top:0;padding-top:0;border:0}
+.act strong{white-space:nowrap}
+@media(max-width:860px){#siteForm .dact{bottom:calc(92px + env(safe-area-inset-bottom,0px))}#siteForm .two{grid-template-columns:1fr}}
+@media(min-width:861px){.lhead .btn{justify-self:start}}
+@media(min-width:1000px){#v-kasir{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start}#v-kasir>.panel{margin:0}#v-kasir>.panel:last-child{grid-column:1/-1}}
