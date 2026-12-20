@@ -271,3 +271,9 @@ body{background:url(item/background.jpg) center/cover fixed,radial-gradient(900p
 @media(max-width:860px){#siteForm .dact{bottom:calc(92px + env(safe-area-inset-bottom,0px))}#siteForm .two{grid-template-columns:1fr}}
 @media(min-width:861px){.lhead .btn{justify-self:start}}
 @media(min-width:1000px){#v-kasir{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start}#v-kasir>.panel{margin:0}#v-kasir>.panel:last-child{grid-column:1/-1}}
+
+/* ===== v12: sidebar bisa digulir di layar pendek ===== */
+.side{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) transparent}
+.side::-webkit-scrollbar{width:6px}.side::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:6px}
+.side .brand,.side nav,.side .out{flex:none}
+.side .out{margin-top:auto}
