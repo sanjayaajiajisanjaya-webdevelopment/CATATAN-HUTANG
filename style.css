@@ -102,3 +102,8 @@ input{width:100%;min-height:48px;padding:0 16px;border-radius:999px;border:1px s
 /* tombol chat WhatsApp */
 .wafab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:50;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#3f9a6f;box-shadow:0 10px 26px rgba(40,110,80,.35);transition:transform .2s}
 .wafab:hover{transform:scale(1.08)}.wafab i{width:26px;height:26px}.wafab[hidden]{display:none}
+
+/* form pesanan */
+.ordf{display:grid;gap:8px}.ordf input{min-height:44px;font-size:16px}.ordf[hidden],.cfoot [hidden]{display:none}
+.done{text-align:center;display:grid;gap:6px}.done b{font-size:1.1rem}.done p{color:var(--mut)}.done strong{font-size:1.3rem;letter-spacing:2px;color:var(--acc)}
+.drawer{overflow-y:auto}.cfoot{max-height:62vh;overflow-y:auto}
