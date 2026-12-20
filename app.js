@@ -136,6 +136,7 @@ function showApp() {
   $("navLinks").hidden = false;
   $("acctEmail").textContent = ((session && session.email) || "").replace("@" + USER_DOMAIN, "");
   route();
+  resetIdle();
 }
 const normalize = (r) => ({ ...r, phone: r.phone || "", due: r.due || "", note: r.note || "", items: r.items || [], payments: r.payments || [] });
 const toRow = (d) => ({ id: d.id, name: d.name, phone: d.phone, date: d.date, due: d.due || null, note: d.note, items: d.items, payments: d.payments });
@@ -323,7 +324,7 @@ function renderPayments() {
     : empty("card", "Belum ada pembayaran", "Riwayat pembayaran dari semua pelanggan tampil di sini.");
 }
 
-function render() { renderDashboard(); renderList(); renderPayments(); renderStore(); renderProducts(); renderKasir(); fillIcons(); }
+function render() { renderReport(); renderDashboard(); renderList(); renderPayments(); renderStore(); renderProducts(); renderKasir(); fillIcons(); }
 
 function cardHTML(d) {
   return `<button class="row" onclick="openDetail('${d.id}')">
@@ -425,14 +426,15 @@ $("exportBtn").onclick = () => {
 };
 
 /* ---------- Navigasi halaman ---------- */
-const TITLES = { dashboard: "Dashboard", kasir: "Kasir", produk: "Produk", toko: "Isi Toko", akun: "Kelola Akun", tambah: "Tambah Utang", daftar: "Daftar Utang", pembayaran: "Riwayat Pembayaran", pengaturan: "Pengaturan" };
+const TITLES = { dashboard: "Dashboard", kasir: "Kasir", produk: "Produk", toko: "Isi Toko", akun: "Kelola Akun", laporan: "Laporan", tambah: "Tambah Utang", daftar: "Daftar Utang", pembayaran: "Riwayat Pembayaran", pengaturan: "Pengaturan" };
 function route() {
   const v = TITLES[location.hash.slice(1)] ? location.hash.slice(1) : "dashboard";
-  if ((v === "toko" || v === "akun") && document.body.dataset.role && document.body.dataset.role !== "admin") { location.hash = "#dashboard"; return; }
+  if ((v === "toko" || v === "akun" || v === "laporan") && document.body.dataset.role && document.body.dataset.role !== "admin") { location.hash = "#dashboard"; return; }
   document.querySelectorAll(".view").forEach((s) => (s.hidden = s.id !== "v-" + v));
   if (v === "toko") loadSite();
   if (v === "akun") loadAccounts();
-  document.querySelectorAll("[data-v]").forEach((a) => a.classList.toggle("active", a.dataset.v === v));
+  const bv = { tambah: "daftar", pembayaran: "daftar", laporan: "dashboard", toko: "pengaturan", akun: "pengaturan" }[v] || v; // menu bawah mengikuti halaman tujuan
+  document.querySelectorAll("[data-v]").forEach((a) => a.classList.toggle("active", a.dataset.v === (a.closest(".bottom") ? bv : v)));
   $("pageTitle").textContent = TITLES[v];
   scrollTo(0, 0);
   document.body.classList.remove("nav-hide");
@@ -487,6 +489,7 @@ setTimeout(hideSplash, 6000);
 
 $("loginForm").onsubmit = async (e) => {
   e.preventDefault();
+  if (Date.now() < lockUntil) { $("loginError").textContent = `Terlalu banyak percobaan. Coba lagi dalam ${Math.ceil((lockUntil - Date.now()) / 1000)} detik.`; return; }
   const btn = $("loginBtn");
   btn.disabled = true;
   $("loginError").textContent = "";
@@ -497,6 +500,7 @@ $("loginForm").onsubmit = async (e) => {
     showApp();
     loadData();
   } catch (err) {
+    if (++fails >= 5) { lockUntil = Date.now() + 60000; fails = 0; }
     $("loginError").textContent = /invalid login/i.test(err.message)
       ? "Nama pengguna atau kata sandi salah."
       : "Tidak bisa masuk: " + err.message;
@@ -513,7 +517,9 @@ const doLogout = async () => {
     });
   } catch {}
   storeSession(null);
+  wipe();
   showLogin();
+  location.replace("app.html"); // muat ulang bersih, riwayat tidak bisa menampilkan akun lama
 };
 $("logoutBtn").onclick = $("logoutBtn2").onclick = doLogout;
 
@@ -619,7 +625,7 @@ $("cDone").onclick = async () => {
   const cust = $("cCust").value.trim();
   if (payMethod === "utang" && !cust) return toast("Isi nama pelanggan untuk penjualan utang");
   const items = cart.map(({ name, qty, price }) => ({ name, qty, price }));
-  const sale = { id: uid(), date: today(), customer: cust, method: payMethod, items, total: items.reduce((a, i) => a + i.qty * i.price, 0), debt_id: null };
+  const sale = { id: uid(), date: today(), customer: cust, method: payMethod, items: cart.map((c) => ({ name: c.name, qty: c.qty, price: c.price, cost: (products.find((x) => x.id === c.pid) || {}).cost || 0 })), total: items.reduce((a, i) => a + i.qty * i.price, 0), debt_id: null };
   try {
     if (payMethod === "utang") {
       const d = { id: uid(), name: cust, phone: "", date: today(), due: "", note: "Penjualan kasir", items, payments: [] };
@@ -647,7 +653,7 @@ async function loadRole() {
   } catch (e) { console.warn(e); }
   document.body.dataset.role = role;
   const first = { kasir: "#kasir", gudang: "#produk" }[role];
-  if (role !== "admin" && /^#(toko|akun)$/.test(location.hash)) location.hash = first || "#dashboard";
+  if (role !== "admin" && /^#(toko|akun|laporan)$/.test(location.hash)) location.hash = first || "#dashboard";
   else if (first && !location.hash) location.hash = first;
 }
 
@@ -749,6 +755,43 @@ function editAcc(id) {
   if (!$("detailDialog").open) $("detailDialog").showModal();
 }
 
+/* ---------- Laporan (admin) ---------- */
+let rpRange = "today";
+function inRange(d) {
+  const t = today();
+  if (rpRange === "all") return true;
+  if (rpRange === "today") return d === t;
+  if (rpRange === "month") return d.slice(0, 7) === t.slice(0, 7);
+  const x = new Date(); x.setDate(x.getDate() - 6);
+  return d >= ymd(x);
+}
+const rpRows = () => sales.filter((s) => inRange(s.date));
+function renderReport() {
+  const r = rpRows(), costOf = (i) => (i.cost != null ? i.cost : (products.find((p) => p.name === i.name) || {}).cost || 0);
+  let omzet = 0, laba = 0; const top = {}, met = { tunai: 0, utang: 0 };
+  r.forEach((s) => {
+    omzet += Number(s.total); met[s.method] = (met[s.method] || 0) + Number(s.total);
+    (s.items || []).forEach((i) => { laba += (i.price - costOf(i)) * i.qty; top[i.name] = (top[i.name] || 0) + i.qty; });
+  });
+  $("rpOmzet").textContent = rupiah(omzet); $("rpLaba").textContent = rupiah(laba);
+  $("rpCount").textContent = r.length; $("rpAvg").textContent = rupiah(r.length ? omzet / r.length : 0);
+  const t = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $("rpTop").innerHTML = t.length ? t.map(([n, q], k) => `<div class="act"><span><b>${k + 1}. ${esc(n)}</b></span><strong>${q} terjual</strong></div>`).join("") : empty("chart", "Belum ada penjualan", "Pilih periode lain.");
+  $("rpMethod").innerHTML = r.length ? `<div class="act p"><span><b>Tunai</b></span><strong>${rupiah(met.tunai)}</strong></div><div class="act"><span><b>Utang</b></span><strong>${rupiah(met.utang)}</strong></div>` : empty("card", "Belum ada data", "");
+}
+$("rpRange").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  rpRange = b.dataset.r; [...$("rpRange").children].forEach((x) => x.classList.toggle("on", x === b)); renderReport(); fillIcons();
+};
+$("rpPrint").onclick = () => window.print();
+$("rpCsv").onclick = () => {
+  const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [["Tanggal", "Pelanggan", "Metode", "Barang", "Total"], ...rpRows().map((s) => [s.date, s.customer || "Tunai", s.method, (s.items || []).map((i) => `${i.name} x${i.qty}`).join("; "), s.total])];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.map((l) => l.map(q).join(",")).join("\n")], { type: "text/csv" }));
+  a.download = "laporan-penjualan.csv"; a.click(); URL.revokeObjectURL(a.href);
+};
+
 /* ---------- Tambah akun ---------- */
 $("accForm").onsubmit = async (e) => {
   e.preventDefault();
@@ -766,6 +809,23 @@ $("accForm").onsubmit = async (e) => {
   }
   btn.disabled = false;
 };
+
+/* ---------- Keamanan sesi ---------- */
+const IDLE_MS = 30 * 60 * 1000; // keluar otomatis setelah 30 menit tidak aktif
+let idleT, fails = 0, lockUntil = 0;
+function resetIdle() { clearTimeout(idleT); if (session) idleT = setTimeout(() => { toast("Sesi berakhir karena tidak aktif"); doLogout(); }, IDLE_MS); }
+["pointerdown", "keydown", "touchstart", "scroll"].forEach((ev) => addEventListener(ev, resetIdle, { passive: true }));
+function wipe() { debts = []; products = []; sales = []; cart = []; accounts = []; site = {}; document.body.removeAttribute("data-role"); render(); }
+// Tombol Kembali / tab lain: jika sesi sudah dihapus, tampilan akun tidak boleh muncul lagi
+function checkSession() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(SESSION_KEY)); } catch {}
+  if (!s) { if (session || !$("appView").hidden) { session = null; wipe(); showLogin(); } }
+  else if (!session) session = s;
+}
+addEventListener("pageshow", checkSession);
+addEventListener("storage", (e) => { if (e.key === SESSION_KEY) checkSession(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkSession(); });
 
 /* ---------- Animasi login ---------- */
 let waitTimer;
@@ -787,6 +847,7 @@ function stopWait() {
 /* ---------- Navbar & sentuhan (HP/Android) ---------- */
 function moveInd() {
   const a = document.querySelector(".bottom a.active"), ind = document.querySelector(".bottom .ind");
+  document.body.classList.toggle("noind", !a);
   if (a && ind) { ind.style.width = a.offsetWidth + "px"; ind.style.transform = `translateX(${a.offsetLeft}px)`; }
 }
 addEventListener("resize", moveInd);
