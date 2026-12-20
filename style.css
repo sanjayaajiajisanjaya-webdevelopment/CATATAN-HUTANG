@@ -98,3 +98,7 @@ input{width:100%;min-height:48px;padding:0 16px;border-radius:999px;border:1px s
 .bdg{background:linear-gradient(135deg,#d98a5a,#c4697d)}
 .promo{background:linear-gradient(135deg,rgba(74,107,159,.22),rgba(109,131,180,.16),rgba(240,184,152,.2))}
 .cat:hover,.pcard:hover{box-shadow:0 18px 44px rgba(74,107,159,.2),inset 0 1px 0 #fff}
+
+/* tombol chat WhatsApp */
+.wafab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:50;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#3f9a6f;box-shadow:0 10px 26px rgba(40,110,80,.35);transition:transform .2s}
+.wafab:hover{transform:scale(1.08)}.wafab i{width:26px;height:26px}.wafab[hidden]{display:none}
