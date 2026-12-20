@@ -277,3 +277,14 @@ body{background:url(item/background.jpg) center/cover fixed,radial-gradient(900p
 .side::-webkit-scrollbar{width:6px}.side::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:6px}
 .side .brand,.side nav,.side .out{flex:none}
 .side .out{margin-top:auto}
+
+/* ===== v13: struk, detail penjualan ===== */
+#receipt{display:none}.dact{flex-wrap:wrap}
+.rc{font:13px/1.45 "Courier New",monospace;max-width:320px;margin:8px auto;color:var(--ink)}
+.rc>b{display:block;text-align:center;font-size:15px}.rc>small{display:block;text-align:center;color:var(--muted)}
+.rc hr{border:0;border-top:1px dashed var(--muted);margin:10px 0;opacity:.6}
+.rc>div{display:flex;justify-content:space-between;gap:12px;margin:5px 0}.rc small{color:var(--muted)}
+.rc .rt{font-weight:700;font-size:15px}.rc p{text-align:center;margin:12px 0 0}
+dialog .rc{background:var(--soft);padding:16px;border-radius:12px}
+@media print{body.rcpt .shell,body.rcpt dialog,body.rcpt #topbar,body.rcpt #splash,body.rcpt .toast,body.rcpt #banner{display:none!important}
+  body.rcpt #receipt{display:block}body.rcpt{background:#fff!important}body.rcpt .rc{color:#000;max-width:58mm}body.rcpt .rc small{color:#333}}
