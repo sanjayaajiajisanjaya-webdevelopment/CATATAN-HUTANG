@@ -6,7 +6,7 @@
 <link rel="icon" href="item/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#F4F6F9">
 <title>CV.CAHAYA ABADI · Manajemen Toko</title>
-<link rel="stylesheet" href="app.css?v=9">
+<link rel="stylesheet" href="app.css?v=11">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
 </head>
 <body class="logged-out">
@@ -46,6 +46,7 @@
       <a href="#daftar" data-v="daftar" data-hide="gudang"><i data-i="list"></i>Daftar Utang</a>
       <a href="#tambah" data-v="tambah" data-hide="gudang"><i data-i="plus"></i>Tambah Utang</a>
       <a href="#pembayaran" data-v="pembayaran" data-hide="gudang"><i data-i="card"></i>Riwayat Pembayaran</a>
+      <a href="#laporan" data-v="laporan" data-hide="kasir gudang"><i data-i="chart"></i>Laporan</a>
       <a href="#toko" data-v="toko" data-hide="kasir gudang"><i data-i="cart"></i>Isi Toko</a>
       <a href="#akun" data-v="akun" data-hide="kasir gudang"><i data-i="users"></i>Kelola Akun</a>
       <a href="#pengaturan" data-v="pengaturan"><i data-i="gear"></i>Pengaturan</a>
@@ -82,6 +83,18 @@
           <div class="panel"><h3>Aktivitas terbaru</h3><div id="activity"></div></div>
         </div>
         <div class="cols two"><div class="panel"><h3>Penjualan hari ini</h3><div id="todaySales"></div></div><div class="panel"><h3>Stok menipis</h3><div id="lowStock"></div></div></div>
+      </section>
+
+      <section class="view" id="v-laporan" hidden>
+        <div class="panel"><div class="chips" id="rpRange"><button data-r="today" class="on">Hari ini</button><button data-r="7">7 hari</button><button data-r="month">Bulan ini</button><button data-r="all">Semua</button></div></div>
+        <div class="stats">
+          <div class="stat"><i class="ico navy" data-i="cart"></i><span>Omzet penjualan</span><strong id="rpOmzet">Rp 0</strong></div>
+          <div class="stat"><i class="ico ok" data-i="chart"></i><span>Laba kotor (perkiraan)</span><strong id="rpLaba">Rp 0</strong></div>
+          <div class="stat"><i class="ico warn" data-i="list"></i><span>Transaksi</span><strong id="rpCount">0</strong></div>
+          <div class="stat"><i class="ico bad" data-i="card"></i><span>Rata-rata per transaksi</span><strong id="rpAvg">Rp 0</strong></div>
+        </div>
+        <div class="cols two"><div class="panel"><h3>Produk terlaris</h3><div id="rpTop"></div></div><div class="panel"><h3>Metode pembayaran</h3><div id="rpMethod"></div></div></div>
+        <div class="dact rpact"><button id="rpCsv" class="btn ghost" type="button">Unduh CSV</button><button id="rpPrint" class="btn primary" type="button">Cetak / PDF</button></div>
       </section>
 
       <section class="view" id="v-toko" hidden>
@@ -169,7 +182,7 @@
           <h3>Akun</h3>
           <p>Masuk sebagai <b id="acctEmail"></b></p>
           <h3>Menu lainnya</h3>
-          <a class="btn ghost" href="#toko" data-hide="kasir gudang">Isi Toko</a><a class="btn ghost" href="#akun" data-hide="kasir gudang">Kelola Akun</a>
+          <a class="btn ghost" href="#laporan" data-hide="kasir gudang">Laporan</a><a class="btn ghost" href="#toko" data-hide="kasir gudang">Isi Toko</a><a class="btn ghost" href="#akun" data-hide="kasir gudang">Kelola Akun</a>
           <a class="btn ghost" href="#tambah">Tambah Utang</a><a class="btn ghost" href="#pembayaran">Riwayat Pembayaran</a>
           <h3 data-hide="kasir gudang">Tambah akun</h3>
           <form id="accForm" class="accform" data-hide="kasir gudang"><label>Nama pengguna<input id="accUser" required autocapitalize="none" spellcheck="false" placeholder="Bebas, tanpa batas karakter"></label>
@@ -194,6 +207,6 @@
 
 <dialog id="detailDialog"><div id="detailBody"></div></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
