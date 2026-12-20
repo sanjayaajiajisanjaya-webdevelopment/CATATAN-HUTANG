@@ -4,9 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="item/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="item/icon-192.png">
 <meta name="theme-color" content="#F4F6F9">
 <title>CV.CAHAYA ABADI · Manajemen Toko</title>
-<link rel="stylesheet" href="app.css?v=12">
+<link rel="stylesheet" href="app.css?v=13">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
 </head>
 <body class="logged-out">
@@ -93,6 +95,7 @@
           <div class="stat"><i class="ico warn" data-i="list"></i><span>Transaksi</span><strong id="rpCount">0</strong></div>
           <div class="stat"><i class="ico bad" data-i="card"></i><span>Rata-rata per transaksi</span><strong id="rpAvg">Rp 0</strong></div>
         </div>
+        <div class="panel"><div class="ph"><h3>Penjualan 7 hari terakhir</h3></div><div id="rpChart" class="chart"></div></div>
         <div class="cols two"><div class="panel"><h3>Produk terlaris</h3><div id="rpTop"></div></div><div class="panel"><h3>Metode pembayaran</h3><div id="rpMethod"></div></div></div>
         <div class="dact rpact"><button id="rpCsv" class="btn ghost" type="button">Unduh CSV</button><button id="rpPrint" class="btn primary" type="button">Cetak / PDF</button></div>
       </section>
@@ -205,8 +208,9 @@
   </nav>
 </div>
 
+<div id="receipt"></div>
 <dialog id="detailDialog"><div id="detailBody"></div></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
