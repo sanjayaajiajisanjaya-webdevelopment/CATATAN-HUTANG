@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="item/icon-192.png">
 <meta name="theme-color" content="#F4F6F9">
 <title>CV.CAHAYA ABADI · Manajemen Toko</title>
-<link rel="stylesheet" href="app.css?v=13">
+<link rel="stylesheet" href="app.css?v=14">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
 </head>
 <body class="logged-out">
@@ -42,6 +42,7 @@
   <aside class="side" id="navLinks">
     <div class="brand"><div class="logo"><img src="item/logo.svg" alt="" onerror="this.remove()"></div><div><b>CV.CAHAYA ABADI</b><small>Manajemen Toko</small></div></div>
     <nav>
+      <a href="#pesanan" data-v="pesanan"><i data-i="bag"></i>Pesanan Online<em class="nbadge" id="ordBadge" hidden></em></a>
       <a href="#kasir" data-v="kasir" data-hide="gudang"><i data-i="cart"></i>Kasir</a>
       <a href="#produk" data-v="produk" data-hide="kasir"><i data-i="box"></i>Produk</a>
       <a href="#dashboard" data-v="dashboard"><i data-i="home"></i>Dashboard</a>
@@ -121,6 +122,13 @@
         <div class="panel flush"><div class="lhead"><p class="muted" style="margin:0">Ketuk akun untuk mengubah nama pengguna, kata sandi, atau peran. Akun baru ditambahkan di menu Pengaturan.</p></div><div id="accList" class="rows"></div></div>
       </section>
 
+      <section class="view" id="v-pesanan" hidden>
+        <div class="panel flush">
+          <div class="lhead"><div class="chips scroll" id="ordChips"><button data-o="aktif" class="on">Aktif</button><button data-o="baru">Baru</button><button data-o="selesai">Selesai</button><button data-o="batal">Dibatalkan</button><button data-o="semua">Semua</button></div></div>
+          <div id="ordList" class="rows"></div>
+        </div>
+      </section>
+
       <section class="view" id="v-kasir" hidden>
         <div class="panel"><h3>Pilih produk</h3><input type="search" id="pSearch" placeholder="Cari produk"><div id="pGrid" class="pgrid"></div></div>
         <div class="panel"><h3>Keranjang</h3><div id="cart"></div>
@@ -185,6 +193,7 @@
           <h3>Akun</h3>
           <p>Masuk sebagai <b id="acctEmail"></b></p>
           <h3>Menu lainnya</h3>
+          <a class="btn ghost" href="#daftar" data-hide="gudang">Daftar Utang</a>
           <a class="btn ghost" href="#laporan" data-hide="kasir gudang">Laporan</a><a class="btn ghost" href="#toko" data-hide="kasir gudang">Isi Toko</a><a class="btn ghost" href="#akun" data-hide="kasir gudang">Kelola Akun</a>
           <a class="btn ghost" href="#tambah">Tambah Utang</a><a class="btn ghost" href="#pembayaran">Riwayat Pembayaran</a>
           <h3 data-hide="kasir gudang">Tambah akun</h3>
@@ -200,10 +209,10 @@
   </div>
 
   <nav class="bottom"><span class="ind"></span>
+    <a href="#pesanan" data-v="pesanan"><i data-i="bag"></i>Pesanan<em class="nbadge" id="ordBadgeM" hidden></em></a>
     <a href="#kasir" data-v="kasir" data-hide="gudang"><i data-i="cart"></i>Kasir</a>
-    <a href="#produk" data-v="produk" data-hide="kasir"><i data-i="box"></i>Produk</a>
     <a href="#dashboard" data-v="dashboard" class="mid"><i data-i="home"></i>Dashboard</a>
-    <a href="#daftar" data-v="daftar" data-hide="gudang"><i data-i="list"></i>Utang</a>
+    <a href="#produk" data-v="produk" data-hide="kasir"><i data-i="box"></i>Produk</a>
     <a href="#pengaturan" data-v="pengaturan"><i data-i="gear"></i>Lainnya</a>
   </nav>
 </div>
@@ -211,6 +220,6 @@
 <div id="receipt"></div>
 <dialog id="detailDialog"><div id="detailBody"></div></dialog>
 <div id="toast" class="toast" role="status"></div>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
