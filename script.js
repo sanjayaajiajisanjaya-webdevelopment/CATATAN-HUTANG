@@ -51,6 +51,8 @@ function applyStore() {
   if (S.logo) document.querySelectorAll(".brand img").forEach((i) => (i.src = S.logo));
   if (S.hero) $("heroImg").src = S.hero;
   if (S.bg) document.querySelector(".bg").style.backgroundImage = `url(${S.bg})`;
+  const wa = String(S.wa || "").replace(/\D/g, "");
+  if (wa) { $("waFab").href = `https://wa.me/${wa.replace(/^0/, "62")}?text=${encodeURIComponent("Halo, saya ingin bertanya tentang produk")}`; $("waFab").hidden = false; }
   $("sCount").textContent = demo ? "100+" : P.length;
   $("demoNote").textContent = demo ? "Contoh tampilan. Tambahkan produk di aplikasi staf agar tampil di sini." : "";
   const t = S.testimonials && S.testimonials.length ? S.testimonials : DEMO_TESTI;
