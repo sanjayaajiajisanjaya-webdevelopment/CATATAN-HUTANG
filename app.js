@@ -258,6 +258,7 @@ const P = {
   check: "M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4L12 14l-3-3", clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
   users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
   chart: "M3 3v18h18M7 15l4-4 3 3 5-6",
+  bag: "M6 7h12l1 13H5zM9 7a3 3 0 0 1 6 0",
   cart: "M3 4h2l2.4 11h10.2l2-8H6.2M9 20h.01M17 20h.01", box: "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
   user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
 };
@@ -324,7 +325,7 @@ function renderPayments() {
     : empty("card", "Belum ada pembayaran", "Riwayat pembayaran dari semua pelanggan tampil di sini.");
 }
 
-function render() { renderReport(); renderDashboard(); renderList(); renderPayments(); renderStore(); renderProducts(); renderKasir(); fillIcons(); }
+function render() { renderOrders(); renderReport(); renderDashboard(); renderList(); renderPayments(); renderStore(); renderProducts(); renderKasir(); fillIcons(); }
 
 function cardHTML(d) {
   return `<button class="row" onclick="openDetail('${d.id}')">
@@ -426,14 +427,15 @@ $("exportBtn").onclick = () => {
 };
 
 /* ---------- Navigasi halaman ---------- */
-const TITLES = { dashboard: "Dashboard", kasir: "Kasir", produk: "Produk", toko: "Isi Toko", akun: "Kelola Akun", laporan: "Laporan", tambah: "Tambah Utang", daftar: "Daftar Utang", pembayaran: "Riwayat Pembayaran", pengaturan: "Pengaturan" };
+const TITLES = { dashboard: "Dashboard", pesanan: "Pesanan Online", kasir: "Kasir", produk: "Produk", toko: "Isi Toko", akun: "Kelola Akun", laporan: "Laporan", tambah: "Tambah Utang", daftar: "Daftar Utang", pembayaran: "Riwayat Pembayaran", pengaturan: "Pengaturan" };
 function route() {
   const v = TITLES[location.hash.slice(1)] ? location.hash.slice(1) : "dashboard";
   if ((v === "toko" || v === "akun" || v === "laporan") && document.body.dataset.role && document.body.dataset.role !== "admin") { location.hash = "#dashboard"; return; }
   document.querySelectorAll(".view").forEach((s) => (s.hidden = s.id !== "v-" + v));
   if (v === "toko") loadSite();
   if (v === "akun") loadAccounts();
-  const bv = { tambah: "daftar", pembayaran: "daftar", laporan: "dashboard", toko: "pengaturan", akun: "pengaturan" }[v] || v; // menu bawah mengikuti halaman tujuan
+  if (v === "pesanan") loadOrders(true);
+  const bv = { tambah: "pengaturan", daftar: "pengaturan", pembayaran: "pengaturan", laporan: "dashboard", toko: "pengaturan", akun: "pengaturan" }[v] || v; // menu bawah mengikuti halaman tujuan
   document.querySelectorAll("[data-v]").forEach((a) => a.classList.toggle("active", a.dataset.v === (a.closest(".bottom") ? bv : v)));
   $("pageTitle").textContent = TITLES[v];
   scrollTo(0, 0);
@@ -464,6 +466,7 @@ async function loadData() {
     try { const st = await api("?id=eq.main&select=data", {}, "site_settings"); site = (st[0] && st[0].data) || {}; } catch (e) { console.warn(e); }
     try { [products, sales] = await Promise.all([DB.products.list(), DB.sales.list()]); storeReady = true; }
     catch (e) { console.warn(e); storeReady = false; } // data utang tetap tampil walau tabel toko belum dibuat
+    await loadOrders(true);
     // Migrasi sekali jalan dari localStorage versi lama
     const old = JSON.parse(localStorage.getItem(OLD_KEY) || "[]");
     if (!debts.length && old.length && confirm(`Ada ${old.length} catatan lama di browser ini. Pindahkan ke Supabase?`)) {
@@ -756,6 +759,57 @@ function editAcc(id) {
   if (!$("detailDialog").open) $("detailDialog").showModal();
 }
 
+/* ---------- Pesanan online ---------- */
+let orders = [], ordFilter = "aktif", lastNew = -1;
+const OST = { baru: ["Baru", "warn"], diproses: ["Diproses", "info"], dikirim: ["Dikirim", "info"], selesai: ["Selesai", "ok"], batal: ["Dibatalkan", "bad"] };
+const OFLOW = ["baru", "diproses", "dikirim", "selesai"];
+const fmtTime = (t) => new Date(t).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const waDigits = (p) => String(p || "").replace(/\D/g, "").replace(/^0/, "62");
+async function loadOrders(quiet) {
+  try { orders = await api("?select=*&order=created_at.desc&limit=200", {}, "orders"); }
+  catch (e) { if (!quiet) toast("Gagal memuat pesanan"); return; }
+  const n = orders.filter((o) => o.status === "baru").length;
+  if (lastNew >= 0 && n > lastNew) { toast("Pesanan baru masuk!"); if (navigator.vibrate) navigator.vibrate(120); }
+  lastNew = n;
+  renderOrders();
+}
+function renderOrders() {
+  const n = orders.filter((o) => o.status === "baru").length;
+  ["ordBadge", "ordBadgeM"].forEach((id) => { const b = $(id); if (b) { b.textContent = n; b.hidden = !n; } });
+  const f = ordFilter, r = orders.filter((o) => (f === "semua" ? true : f === "aktif" ? ["baru", "diproses", "dikirim"].includes(o.status) : o.status === f));
+  $("ordList").innerHTML = r.length
+    ? r.map((o) => `<button class="row" onclick="openOrder('${o.id}')"><span class="avatar">${esc(o.customer_name.trim().charAt(0).toUpperCase())}</span><span class="rmain"><b>${esc(o.customer_name)}</b><small>#${o.code} · ${fmtTime(o.created_at)} · ${(o.items || []).length} barang</small></span><span class="rside"><b>${rupiah(o.total)}</b><span class="badge ${OST[o.status][1]}">${OST[o.status][0]}</span></span></button>`).join("")
+    : empty("bag", orders.length ? "Tidak ada pesanan" : "Belum ada pesanan online", orders.length ? "Coba filter lain." : "Pesanan dari halaman toko akan muncul di sini.");
+  fillIcons();
+}
+$("ordChips").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  ordFilter = b.dataset.o; [...$("ordChips").children].forEach((x) => x.classList.toggle("on", x === b)); renderOrders();
+};
+function openOrder(id) {
+  const o = orders.find((x) => x.id === id); if (!o) return;
+  const can = ["admin", "kasir"].includes(document.body.dataset.role);
+  const next = { baru: [["diproses", "Proses pesanan", "primary"]], diproses: [["dikirim", "Tandai dikirim", "primary"], ["selesai", "Selesaikan", "ghost"]], dikirim: [["selesai", "Selesaikan", "primary"]] }[o.status] || [];
+  const acts = can ? [...next, ...(["baru", "diproses", "dikirim"].includes(o.status) ? [["batal", "Batalkan", "danger"]] : [])] : [];
+  const pos = OFLOW.indexOf(o.status), wa = waDigits(o.phone);
+  $("detailBody").innerHTML = `<div class="dlg-head"><div><h3>Pesanan #${o.code}</h3><small class="muted">${fmtTime(o.created_at)}</small></div><span class="badge ${OST[o.status][1]}">${OST[o.status][0]}</span></div>
+    <div class="otl ${o.status === "batal" ? "x" : ""}">${OFLOW.map((s, i) => `<i class="${o.status === "batal" ? "on" : i <= pos ? "on" : ""}"></i>`).join("")}</div>
+    <div class="oinfo"><div><span>Pelanggan</span><b>${esc(o.customer_name)}</b></div><div><span>Telepon</span><b>${esc(o.phone)}</b></div>${o.address ? `<div><span>Alamat</span><b>${esc(o.address)}</b></div>` : ""}${o.note ? `<div><span>Catatan</span><b>${esc(o.note)}</b></div>` : ""}</div>
+    <table><tr><th>Barang</th><th class="r">Jml</th><th class="r">Subtotal</th></tr>${(o.items || []).map((i) => `<tr><td>${esc(i.name)}</td><td class="r">${i.qty}</td><td class="r">${rupiah(i.qty * i.price)}</td></tr>`).join("")}<tr><th colspan="2">Total</th><th class="r">${rupiah(o.total)}</th></tr></table>
+    <div class="dact">${wa ? `<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(`Halo ${o.customer_name}, pesanan #${o.code} di ${rcptName()} saat ini berstatus: ${OST[o.status][0]}.`)}">Hubungi WhatsApp</a>` : ""}${acts.map(([s, t, c]) => `<button class="btn ${c}" onclick="setOrder('${o.id}','${s}')">${t}</button>`).join("")}</div>
+    <div class="dact"><button class="btn ghost" onclick="$('detailDialog').close()">Tutup</button></div>`;
+  if (!$("detailDialog").open) $("detailDialog").showModal();
+}
+async function setOrder(id, st) {
+  if (st === "batal" && !confirm("Batalkan pesanan ini? Stok yang sudah dikurangi akan dikembalikan.")) return;
+  try { await api("", { method: "POST", body: JSON.stringify({ p_id: id, p_status: st }) }, "rpc/set_order_status"); }
+  catch (e) { let m = "Gagal mengubah status"; try { m = JSON.parse(e.message).message || m; } catch {} return toast(m); }
+  $("detailDialog").close();
+  try { [products, sales] = await Promise.all([DB.products.list(), DB.sales.list()]); } catch {}
+  await loadOrders(true); render(); toast("Status pesanan diperbarui");
+}
+setInterval(() => { if (session && !document.hidden && document.body.dataset.role) loadOrders(true); }, 30000);
+
 /* ---------- Struk, detail & pembatalan penjualan ---------- */
 const rcptName = () => site.name || "CV.CAHAYA ABADI";
 function receiptHTML(s) {
@@ -864,7 +918,7 @@ const IDLE_MS = 30 * 60 * 1000; // keluar otomatis setelah 30 menit tidak aktif
 let idleT, fails = 0, lockUntil = 0;
 function resetIdle() { clearTimeout(idleT); if (session) idleT = setTimeout(() => { toast("Sesi berakhir karena tidak aktif"); doLogout(); }, IDLE_MS); }
 ["pointerdown", "keydown", "touchstart", "scroll"].forEach((ev) => addEventListener(ev, resetIdle, { passive: true }));
-function wipe() { debts = []; products = []; sales = []; cart = []; accounts = []; site = {}; document.body.removeAttribute("data-role"); render(); }
+function wipe() { debts = []; products = []; sales = []; cart = []; accounts = []; orders = []; lastNew = -1; site = {}; document.body.removeAttribute("data-role"); render(); }
 // Tombol Kembali / tab lain: jika sesi sudah dihapus, tampilan akun tidak boleh muncul lagi
 function checkSession() {
   let s = null;
