@@ -89,3 +89,12 @@ input{width:100%;min-height:48px;padding:0 16px;border-radius:999px;border:1px s
 @media(max-width:480px){.brand b{display:none}}
 @media(max-width:420px){.stats{gap:16px}.cta .btn{flex:1;padding:0 12px;white-space:nowrap;font-size:.9rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.rv{opacity:1;transform:none}}
+
+/* ===== v2: warna lebih tenang ===== */
+:root{--acc:#4a6b9f;--acc2:#6d83b4;--ink:#17283d;--mut:#586a80}
+.bg{background:url(item/background.jpg) center/cover,linear-gradient(150deg,#dce6f2,#e8e4ef 55%,#f0e5de)}
+.orb{opacity:.28}.o1{background:#8fb4e6}.o2{background:#b9a8e6}.o3{background:#f0b898}
+.btn.pri,.add{box-shadow:0 8px 20px rgba(74,107,159,.28)}.btn.pri{background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.bdg{background:linear-gradient(135deg,#d98a5a,#c4697d)}
+.promo{background:linear-gradient(135deg,rgba(74,107,159,.22),rgba(109,131,180,.16),rgba(240,184,152,.2))}
+.cat:hover,.pcard:hover{box-shadow:0 18px 44px rgba(74,107,159,.2),inset 0 1px 0 #fff}
